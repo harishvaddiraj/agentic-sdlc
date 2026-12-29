@@ -82,8 +82,9 @@ be recomputed. MTTR is the average time from a step's first failure to its next 
 
 ## Risks and limitations
 
-- **Generated code is not sandboxed.** Policy checks are patterns and can be evaded. Production use needs an isolated
-  container with no network.
+- **Generated code is only partly isolated.** Policy checks are patterns and can be evaded. The supplied container
+  keeps it off your files and runs it as a normal user, but a live run has network access and shares that container with
+  the API keys. Production needs a separate, offline container for each build.
 - **Approver names are not authenticated.** Production needs single sign-on and a rule that authors cannot approve their own work.
 - **The audit log detects edits, not replacement.** Someone with file access could rewrite the whole chain. Production needs
   write-once storage or signed checkpoints.

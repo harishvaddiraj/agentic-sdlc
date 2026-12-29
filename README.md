@@ -9,6 +9,7 @@ Its test subject is a URL shortener, built and then changed twice by the orchest
 | `src/` | The orchestrator: Java 25, Spring Boot 4.2, Spring AI 2.1 |
 | `scenarios/` | Three requests with their starting code and replay responses |
 | `url-shortener/` | The finished service, after all three scenarios |
+| `docker/`, `compose.yaml` | Containers for the orchestrator, and for the service with PostgreSQL |
 | `loadtest/` | Load test and results |
 | `evidence/` | Summaries and audit logs from real runs |
 | `CLAUDE.md` | Commands and rules for anyone changing this with an AI assistant |
@@ -39,6 +40,18 @@ You need JDK 25 on `PATH` or in `JAVA_HOME`, and internet access for the first b
 ```bash
 ./sdlc run greenfield --auto-approve    # about a minute; no credentials needed
 ```
+
+### With Docker instead
+
+No Java needed. The first command runs the orchestrator, and the second starts the finished service with PostgreSQL:
+
+```bash
+docker compose run --rm sdlc run greenfield --auto-approve
+SHORTENER_API_KEY=choose-a-key docker compose up --build    # http://localhost:8080
+```
+
+Every `./sdlc ...` command below works as `docker compose run --rm sdlc ...`. Runs are kept in a volume, so you can approve
+a step from a new container. `docker compose --profile tools down --volumes` deletes everything.
 
 ## The three scenarios
 
@@ -92,8 +105,8 @@ A router picks the model for each step:
 - **Your code is sent to any provider whose key is set.** Unset keys you do not want used. Free tiers may train on what you send.
 - `claude-opus-5-6` requires 30-day data retention.
 
-So far, live mode has only been tested against local stubs of the APIs, not the real services. It runs model-written code
-on your machine with your permissions, so use a container or a disposable machine.
+So far, live mode has only been tested against local stubs of the APIs, not the real services. It runs model-written code,
+so use the container: `docker compose run --rm sdlc run greenfield --live` passes on the keys you have exported.
 
 ## Trade-offs
 
@@ -116,14 +129,17 @@ More decisions and known limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.
 ./gradlew test                       # engine, policy, stages, routing, and the model clients against stubs
 (cd url-shortener && ./gradlew test) # the service
 java loadtest/LoadTest.java url-shortener/build/libs/url-shortener.jar   # after ./gradlew bootJar there
+docker/test.sh                       # builds both images and checks them
 ```
 
-GitHub Actions runs both suites, the service's tests on PostgreSQL, a load test, and all four runs in `evidence/` on every
+GitHub Actions runs both suites, the container checks, the service's tests on PostgreSQL, a load test, and all four runs in `evidence/` on every
 push. The scenario and load-test jobs show their results on the run page. See [loadtest/](loadtest/README.md) for figures.
 
 - **Engine tests** use small fake steps to cover parallelism, retries, fallback, repair limits, approvals, re-planning,
   safe stop, crash recovery and audit tampering.
 - **Delivery tests** use a stand-in build script to cover who gets blamed for a failure, workspace and release rollback,
   tampering after approval, readiness checks and what a build can see of the environment.
+- **Container checks** cover data surviving new containers, starting without a key, running as a normal user, and a full
+  replay run with no network.
 - **Scenario runs** are the end-to-end tests. Each builds and tests the service, starts it, and calls it over HTTP.
 - **Not covered:** live model quality, whether the routing tiers are the best choice, sustained or multi-machine load, and databases other than H2 and PostgreSQL.

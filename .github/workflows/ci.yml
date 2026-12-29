@@ -49,6 +49,13 @@ jobs:
       - shell: bash
         run: java loadtest/LoadTest.java url-shortener/build/libs/url-shortener.jar | tee -a "$GITHUB_STEP_SUMMARY"
 
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker/test.sh
+
   scenario:
     name: scenario (${{ matrix.name }})
     runs-on: ubuntu-latest

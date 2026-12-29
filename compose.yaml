@@ -1,0 +1,43 @@
+name: agentic-sdlc
+
+services:
+  url-shortener:
+    build: {context: ., dockerfile: docker/url-shortener.Dockerfile}
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      # The service refuses to start if this is empty.
+      SHORTENER_API_KEY: ${SHORTENER_API_KEY:-}
+      SHORTENER_BASE_URL: http://localhost:${SHORTENER_PORT:-8080}
+      SHORTENER_DB_URL: jdbc:postgresql://db:5432/shortener
+      SHORTENER_DB_USER: shortener
+      SHORTENER_DB_PASSWORD: ${SHORTENER_DB_PASSWORD:-local-only}
+    ports: ["127.0.0.1:${SHORTENER_PORT:-8080}:8080"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Not published to the host, so only the service can reach it.
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: shortener
+      POSTGRES_USER: shortener
+      POSTGRES_PASSWORD: ${SHORTENER_DB_PASSWORD:-local-only}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U shortener -d shortener"]
+      interval: 3s
+      retries: 20
+    volumes: ["db:/var/lib/postgresql"]
+
+  # docker compose run --rm sdlc run brownfield --auto-approve
+  sdlc:
+    build: {context: ., dockerfile: docker/orchestrator.Dockerfile}
+    profiles: [tools]
+    environment: [ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, XAI_API_KEY, SDLC_MODEL]
+    volumes: ["runs:/app/var"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  db:
+  runs:
