@@ -40,8 +40,12 @@ class LiveAgentClientTest {
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
-            if (exchange.getRequestURI().getPath().endsWith("/chat/completions")) {
-                openAiReply(exchange);
+            if (exchange.getRequestURI().getPath().equals("/v1/responses")) {
+                responsesReply(exchange);
+                return;
+            }
+            if (exchange.getRequestURI().getPath().equals("/v1/chat/completions")) {
+                chatCompletionsReply(exchange);
                 return;
             }
             requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -78,7 +82,39 @@ class LiveAgentClientTest {
         server.stop(0);
     }
 
-    private void openAiReply(com.sun.net.httpserver.HttpExchange exchange) throws java.io.IOException {
+    private void responsesReply(com.sun.net.httpserver.HttpExchange exchange) throws java.io.IOException {
+        requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        authorization = exchange.getRequestHeaders().getFirst("Authorization");
+        StringBuilder sse = new StringBuilder();
+        event(sse, "response.created", Map.of("sequence_number", 0, "response", response("in_progress", List.of())));
+        int n = 1;
+        for (String part : List.of(REPLY.substring(0, 20), REPLY.substring(20))) {
+            event(sse, "response.output_text.delta", Map.of("sequence_number", n++, "item_id", "m1", "output_index", 0,
+                    "content_index", 0, "delta", part, "logprobs", List.of()));
+        }
+        boolean finished = stopReason.equals("completed");
+        var text = Map.of("type", "output_text", "text", REPLY, "annotations", List.of());
+        var message = Map.of("type", "message", "id", "m1", "role", "assistant", "status", stopReason, "content", List.of(text));
+        event(sse, finished ? "response.completed" : "response.incomplete", Map.of("sequence_number", n, "response", response(stopReason, List.of(message))));
+        byte[] out = sse.toString().getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
+        exchange.sendResponseHeaders(200, out.length);
+        exchange.getResponseBody().write(out);
+        exchange.close();
+    }
+
+    private static Map<String, Object> response(String status, List<?> output) {
+        var r = new java.util.LinkedHashMap<String, Object>(Map.of("id", "resp_1", "object", "response", "created_at", 1, "status", status,
+                "model", "grok-4.7", "output", output, "parallel_tool_calls", true, "tool_choice", "auto", "tools", List.of()));
+        if (status.equals("incomplete")) r.put("incomplete_details", Map.of("reason", "max_output_tokens"));
+        if (!output.isEmpty()) {
+            r.put("usage", Map.of("input_tokens", 100, "output_tokens", 50, "total_tokens", 150,
+                    "input_tokens_details", Map.of("cached_tokens", 0), "output_tokens_details", Map.of("reasoning_tokens", 0)));
+        }
+        return r;
+    }
+
+    private void chatCompletionsReply(com.sun.net.httpserver.HttpExchange exchange) throws java.io.IOException {
         requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         authorization = exchange.getRequestHeaders().getFirst("Authorization");
         StringBuilder sse = new StringBuilder();
@@ -97,7 +133,7 @@ class LiveAgentClientTest {
 
     private static void chunk(StringBuilder sse, List<?> choices, Map<String, Object> usage) {
         var data = new java.util.LinkedHashMap<String, Object>(Map.of("id", "c1", "object", "chat.completion.chunk", "created", 1,
-                "model", "gpt-6.2-sol", "choices", choices));
+                "model", "gemini-4-neon", "choices", choices));
         if (usage != null) data.put("usage", usage);
         sse.append("data: ").append(Json.write(data)).append("\n\n");
     }
@@ -107,7 +143,8 @@ class LiveAgentClientTest {
     private AgentClient.Response<ChangeSet> call(String model) throws Exception {
         String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
         var client = new LiveAgentClient(Map.of("claude", ModelProvider.claude(context.getBean(ChatModel.class), 64000),
-                "openai", ModelProvider.openAiCompatible(url, "stub-key", Duration.ofSeconds(20))), Duration.ofSeconds(20), runs);
+                "grok", ModelProvider.responses(url, "stub-key", Duration.ofSeconds(20)),
+                "gemini", ModelProvider.chatCompletions(url, "stub-key", Duration.ofSeconds(20))), Duration.ofSeconds(20), runs);
         return client.call(new AgentClient.Request("s", "run", "task:T1", 1, Model.parse(model), "system {x}", "user <y> {z}"), ChangeSet.class);
     }
 
@@ -130,24 +167,45 @@ class LiveAgentClientTest {
     }
 
     @Test
-    void openAiCompatibleProvidersGetTheSameSchemaAndOnlySharedSettings() throws Exception {
-        stopReason = "stop";
-        var response = call("openai:gpt-6.2-sol");
+    void theResponsesApiGetsTheSchemaAndIsToldNotToStoreAnything() throws Exception {
+        stopReason = "completed";
+        var response = call("grok:grok-4.7");
         assertThat(response.value().changes().getFirst().content()).isEqualTo("hi");
         assertThat(response.tokens()).isEqualTo(150);
         assertThat(authorization).isEqualTo("Bearer stub-key");
 
         JsonNode sent = Json.MAPPER.readTree(requestBody);
-        assertThat(sent.get("model").asString()).isEqualTo("gpt-6.2-sol");
+        java.nio.file.Files.writeString(Path.of("build/last-responses-request.json"), sent.toPrettyString());
+        assertThat(sent.get("model").asString()).isEqualTo("grok-4.7");
+        assertThat(sent.get("stream").asBoolean()).isTrue();
+        assertThat(sent.get("store").asBoolean(true)).isFalse();
+        assertThat(sent.get("text").get("format").get("type").asString()).isEqualTo("json_schema");
+        assertThat(sent.has("temperature") || sent.has("top_p") || sent.has("previous_response_id")).isFalse();
+        assertThat(requestBody).contains("system {x}").contains("user <y> {z}");
+
+        stopReason = "incomplete";
+        assertThatThrownBy(() -> call("grok:grok-4.7")).hasMessageContaining("instead of finishing");
+    }
+
+    @Test
+    void chatCompletionsGetTheSameSchemaAndNoExtraSettings() throws Exception {
+        stopReason = "stop";
+        var response = call("gemini:gemini-4-neon");
+        assertThat(response.value().changes().getFirst().content()).isEqualTo("hi");
+        assertThat(response.tokens()).isEqualTo(150);
+        assertThat(authorization).isEqualTo("Bearer stub-key");
+
+        JsonNode sent = Json.MAPPER.readTree(requestBody);
+        assertThat(sent.get("model").asString()).isEqualTo("gemini-4-neon");
         assertThat(sent.get("stream").asBoolean()).isTrue();
         assertThat(sent.get("response_format").get("type").asString()).isEqualTo("json_schema");
         assertThat(sent.propertyNames()).containsExactlyInAnyOrder("model", "messages", "stream", "stream_options", "response_format");
         assertThat(requestBody).contains("system {x}").contains("user <y> {z}");
-        java.nio.file.Files.writeString(Path.of("build/last-openai-request.json"), sent.toPrettyString());
+        java.nio.file.Files.writeString(Path.of("build/last-chat-request.json"), sent.toPrettyString());
 
         for (String reason : List.of("length", "content_filter")) {
             stopReason = reason;
-            assertThatThrownBy(() -> call("openai:gpt-6.2-sol")).hasMessageContaining("instead of finishing");
+            assertThatThrownBy(() -> call("gemini:gemini-4-neon")).hasMessageContaining("instead of finishing");
         }
     }
 
@@ -158,7 +216,9 @@ class LiveAgentClientTest {
             assertThat(tier).extracting(m -> Model.parse(m).provider()).containsExactly("claude", "openai", "gemini", "grok");
         }
         assertThat(settings.providers()).containsOnlyKeys("openai", "gemini", "grok");
-        assertThat(new SdlcApplication.Provider("http://x", "secret").toString()).doesNotContain("secret");
+        assertThat(settings.providers().get("grok").api()).isEqualTo(SdlcApplication.Api.RESPONSES);
+        assertThat(settings.providers().get("openai").api()).isEqualTo(SdlcApplication.Api.RESPONSES);
+        assertThat(new SdlcApplication.Provider(SdlcApplication.Api.RESPONSES, "http://x", "secret").toString()).doesNotContain("secret");
     }
 
     @Test

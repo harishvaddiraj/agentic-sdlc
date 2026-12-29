@@ -14,12 +14,12 @@ jobs:
           - {project: orchestrator, dir: ., tasks: test bootJar}
           - {project: url-shortener, dir: url-shortener, tasks: test}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: {distribution: corretto, java-version: '25'}
       - run: ./gradlew ${{ matrix.tasks }}
         working-directory: ${{ matrix.dir }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-report-${{ matrix.project }}
@@ -41,8 +41,8 @@ jobs:
       SHORTENER_DB_USER: shortener
       SHORTENER_DB_PASSWORD: ci-only
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: {distribution: corretto, java-version: '25'}
       - run: ./gradlew test bootJar
         working-directory: url-shortener
@@ -62,8 +62,8 @@ jobs:
           - {name: ambiguous, args: ambiguous}
           - {name: fault-injection, args: greenfield --inject release --inject review}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: {distribution: corretto, java-version: '25'}
       # A run that stops or waits exits 0, so check that it really finished.
       - shell: bash

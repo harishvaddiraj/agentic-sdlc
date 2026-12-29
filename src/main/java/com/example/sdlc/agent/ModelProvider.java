@@ -2,12 +2,15 @@ package com.example.sdlc.agent;
 
 import com.anthropic.models.messages.OutputConfig;
 import java.time.Duration;
+import java.util.Map;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.ai.openai.responses.OpenAiResponsesChatModel;
+import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
 
 /** A company's API: how to reach it, and how to ask it for schema-constrained output. */
 public interface ModelProvider {
@@ -25,10 +28,22 @@ public interface ModelProvider {
     }
 
     /**
-     * OpenAI, and the providers that offer the same API. Only settings common to all of them are sent, so effort
-     * and output limits stay at each provider's default. Truncated output is still refused by the client.
+     * The Responses API, used by OpenAI and Grok. Effort and output limits stay at each provider's default, and
+     * unfinished output is refused by the client.
      */
-    static ModelProvider openAiCompatible(String baseUrl, String apiKey, Duration timeout) {
+    static ModelProvider responses(String baseUrl, String apiKey, Duration timeout) {
+        ChatModel chatModel = OpenAiResponsesChatModel.builder()
+                .options(OpenAiResponsesChatOptions.builder().baseUrl(baseUrl).apiKey(apiKey).timeout(timeout).build())
+                .build();
+        return of(chatModel, (model, schema) -> OpenAiResponsesChatOptions.builder()
+                .model(model)
+                // This API keeps a copy of every response unless told not to.
+                .extraBody(Map.of("store", false))
+                .outputSchema(schema));
+    }
+
+    /** The Chat Completions API, which is what Gemini offers to OpenAI-style clients. */
+    static ModelProvider chatCompletions(String baseUrl, String apiKey, Duration timeout) {
         ChatModel chatModel = OpenAiChatModel.builder()
                 .options(OpenAiChatOptions.builder().baseUrl(baseUrl).apiKey(apiKey).timeout(timeout).build())
                 .build();

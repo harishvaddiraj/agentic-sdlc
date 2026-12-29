@@ -37,8 +37,10 @@ public class SdlcApplication {
                            @DefaultValue("") String model, ModelRouter.Tiers tiers, Map<String, Provider> providers, @DefaultValue("64000") int maxOutputTokens,
                            @DefaultValue("10m") Duration modelTimeout) {}
 
-    /** An API that follows OpenAI's. Claude is configured under spring.ai.anthropic instead. */
-    public record Provider(String baseUrl, String apiKey) {
+    public enum Api { RESPONSES, CHAT_COMPLETIONS }
+
+    /** A provider with an OpenAI-style API. Claude is configured under spring.ai.anthropic instead. */
+    public record Provider(Api api, String baseUrl, String apiKey) {
         @Override public String toString() { return "Provider[" + baseUrl + "]"; }
     }
 
@@ -71,7 +73,10 @@ public class SdlcApplication {
         }
         s.providers().forEach((name, p) -> {
             if (p.apiKey() != null && !p.apiKey().isBlank()) {
-                available.put(name, ModelProvider.openAiCompatible(p.baseUrl(), p.apiKey(), s.modelTimeout()));
+                available.put(name, switch (p.api()) {
+                    case RESPONSES -> ModelProvider.responses(p.baseUrl(), p.apiKey(), s.modelTimeout());
+                    case CHAT_COMPLETIONS -> ModelProvider.chatCompletions(p.baseUrl(), p.apiKey(), s.modelTimeout());
+                });
             }
         });
         if (available.isEmpty()) {
