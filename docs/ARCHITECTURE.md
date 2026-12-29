@@ -90,6 +90,6 @@ be recomputed. MTTR is the average time from a step's first failure to its next 
 - **Release means a local directory** and a smoke test, not a real deployment. Database rollback is not automated.
 - **Safe stop waits** for running steps, including a model call or build.
 - **Three API styles behind one interface.** Claude uses its Messages API, OpenAI and Grok the Responses API, and Gemini its
-  OpenAI-compatible API, which Google labels beta. The differences stay inside `ModelProvider`.
+  OpenAI-compatible API. The differences stay inside `ModelProvider`.
 - **Failure attribution is a heuristic.** It uses test and file names. If nothing matches, all code and test tasks are redone.
 - **The whole codebase goes into each prompt**, up to a fixed size, after which the run fails. Larger systems need retrieval.
