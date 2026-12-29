@@ -1,7 +1,8 @@
 package com.example.sdlc.cli;
 
 import com.example.sdlc.agent.AgentClient;
-import com.example.sdlc.agent.ClaudeAgentClient;
+import com.example.sdlc.agent.LiveAgentClient;
+import com.example.sdlc.agent.ModelProvider;
 import com.example.sdlc.agent.ModelRouter;
 import com.example.sdlc.agent.ReplayAgentClient;
 import com.example.sdlc.engine.RunStore;
@@ -10,6 +11,8 @@ import com.example.sdlc.engine.WorkflowEngine.Limits;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
@@ -31,8 +34,13 @@ public class SdlcApplication {
                            @DefaultValue("scenarios") Path scenarios, @DefaultValue("4") int maxParallel,
                            @DefaultValue("3") int maxRepairCycles, @DefaultValue("2000000") long maxTokens,
                            @DefaultValue("45m") Duration maxWallClock, @DefaultValue("1s") Duration backoff,
-                           @DefaultValue("") String model, ModelRouter.Models models, @DefaultValue("64000") int maxOutputTokens,
+                           @DefaultValue("") String model, ModelRouter.Tiers tiers, Map<String, Provider> providers, @DefaultValue("64000") int maxOutputTokens,
                            @DefaultValue("10m") Duration modelTimeout) {}
+
+    /** An API that follows OpenAI's. Claude is configured under spring.ai.anthropic instead. */
+    public record Provider(String baseUrl, String apiKey) {
+        @Override public String toString() { return "Provider[" + baseUrl + "]"; }
+    }
 
     /** Builds an engine for the mode a run was started in, so resuming can never silently switch modes. */
     public interface EngineFactory { WorkflowEngine create(String mode); }
@@ -43,17 +51,33 @@ public class SdlcApplication {
     @Bean
     EngineFactory engines(Settings s, RunStore store, ObjectProvider<ChatModel> chatModel) {
         return mode -> {
-            if (mode.equals("live") && (System.getenv("ANTHROPIC_API_KEY") == null || System.getenv("ANTHROPIC_API_KEY").isBlank())) {
-                throw new IllegalStateException("--live needs ANTHROPIC_API_KEY to be set");
+            AgentClient agents = new ReplayAgentClient(s.scenarios());
+            Optional<ModelRouter> router = Optional.empty();
+            if (mode.equals("live")) {
+                Map<String, ModelProvider> providers = providers(s, System.getenv("ANTHROPIC_API_KEY"), chatModel);
+                agents = new LiveAgentClient(providers, s.modelTimeout(), store.root());
+                router = Optional.of(new ModelRouter(s.tiers(), providers.keySet(), s.model()));
             }
-            boolean live = mode.equals("live");
-            AgentClient agents = live
-                    ? new ClaudeAgentClient(chatModel.getObject(), s.maxOutputTokens(), s.modelTimeout(), store.root())
-                    : new ReplayAgentClient(s.scenarios());
-            Optional<ModelRouter> router = live ? Optional.of(new ModelRouter(s.models(), s.model())) : Optional.empty();
             return new WorkflowEngine(store, new com.example.sdlc.stage.StageRegistry(agents, router, s.releases()).registry(),
                     new Limits(s.maxParallel(), s.maxRepairCycles(), s.maxTokens(), s.maxWallClock(), s.backoff()));
         };
+    }
+
+    /** Only providers with a key take part, so code is never sent to one that was not chosen. */
+    static Map<String, ModelProvider> providers(Settings s, String claudeKey, ObjectProvider<ChatModel> claude) {
+        Map<String, ModelProvider> available = new LinkedHashMap<>();
+        if (claudeKey != null && !claudeKey.isBlank()) {
+            available.put("claude", ModelProvider.claude(claude.getObject(), s.maxOutputTokens()));
+        }
+        s.providers().forEach((name, p) -> {
+            if (p.apiKey() != null && !p.apiKey().isBlank()) {
+                available.put(name, ModelProvider.openAiCompatible(p.baseUrl(), p.apiKey(), s.modelTimeout()));
+            }
+        });
+        if (available.isEmpty()) {
+            throw new IllegalStateException("--live needs at least one of ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or XAI_API_KEY");
+        }
+        return available;
     }
 
     @Bean

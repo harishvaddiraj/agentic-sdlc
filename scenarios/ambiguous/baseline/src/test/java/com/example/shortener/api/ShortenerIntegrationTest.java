@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest(properties = {"shortener.api-key=test-key", "shortener.creates-per-minute=1000",
-        "spring.datasource.url=jdbc:h2:mem:api;DB_CLOSE_DELAY=-1"})
+        "spring.datasource.url=${SHORTENER_TEST_DB_URL:jdbc:h2:mem:api;DB_CLOSE_DELAY=-1}"})
 @AutoConfigureMockMvc
 class ShortenerIntegrationTest {
     @Autowired MockMvc mvc;

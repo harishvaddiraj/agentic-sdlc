@@ -64,7 +64,7 @@ cannot remove `verify`, `review`, `readiness`, `release` or their gates.
 |---|---|
 | Security | No writes outside the workspace; secret and dangerous-API patterns; builds do not receive the model API key |
 | Change control | Tasks write only to paths they own; build and CI files are locked; applied migrations cannot be edited |
-| Compliance | No destructive SQL; no disabled or deleted tests; named approvers; hash-chained audit log |
+| Compliance | No destructive SQL; no disabled, deleted or dropped tests; named approvers; hash-chained audit log |
 
 Metrics (success rate, retries, repairs, rollbacks, MTTR, latency) are calculated from the audit log, so they can always
 be recomputed. MTTR is the average time from a step's first failure to its next success.
@@ -76,7 +76,7 @@ be recomputed. MTTR is the average time from a step's first failure to its next 
 | Custom engine | Content-hash re-planning and hash-bound approvals are the core of the problem, and it is small enough to explain fully | No distributed execution. At scale I would look at Temporal and keep the stage layer |
 | Files, not a database | Reviewers can read every artifact and decision | One machine; a file lock allows one process per run |
 | Impact analysis by code, not a model | Repeatable, and it catches designs that name files that do not exist | Matches type names, so it over-reports and misses reflection |
-| Route models by rule, not by asking a model | Free, repeatable and explainable; gates and tests catch a weak first choice, and a retry uses a stronger model | Starting tiers are judgement, not yet tuned on live runs |
+| Route models by rule, not by asking a model | Free, repeatable and explainable; gates and tests catch a weak first choice, and a retry uses a stronger model or another provider | Starting tiers are judgement, not yet tuned on live runs |
 | Replay by default | Anyone can run it with no key and get the same result | Shows orchestration, not model quality |
 | Unchanged tasks are kept after a design change | Avoids paying for the same work twice | Relies on the plan reflecting the design change; tests and review are the safety net |
 
@@ -89,7 +89,8 @@ be recomputed. MTTR is the average time from a step's first failure to its next 
   write-once storage or signed checkpoints.
 - **Release means a local directory** and a smoke test, not a real deployment. Database rollback is not automated.
 - **Safe stop waits** for running steps, including a model call or build.
-- **One model provider.** Spring AI supports others, but the client uses Claude-specific options for effort and JSON
-  schemas. Another provider needs its own `AgentClient`; the router and engine would not change.
+- **Providers share the simplest common API.** OpenAI, Gemini and Grok are reached through the Chat Completions format, so
+  one small client serves all three. xAI marks that format deprecated; moving to its Responses API would change only
+  `ModelProvider`.
 - **Failure attribution is a heuristic.** It uses test and file names. If nothing matches, all code and test tasks are redone.
 - **The whole codebase goes into each prompt**, up to a fixed size, after which the run fails. Larger systems need retrieval.

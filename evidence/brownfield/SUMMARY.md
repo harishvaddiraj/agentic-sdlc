@@ -1,6 +1,6 @@
 # Engineering summary: brownfield
 
-- **Run:** `brownfield-20261229-225641-d386`, status **COMPLETED**
+- **Run:** `brownfield-20261229-232139-ef30`, status **COMPLETED**
 - **Agent mode:** replay of checked-in responses; builds, tests, gates and release ran for real
 - **Request:** Totals in link statistics are lower than our access logs when a link gets busy. Fix that. Also let clients choose their own short code, and let them switch a link off without losing its history.
 
@@ -79,7 +79,7 @@ The migration, domain change and documentation are independent and run in parall
 
 ## Validation
 
-32 tests run, 0 failed, 0 skipped.
+34 tests run, 0 failed, 0 skipped.
 
 - `M README.md`
 - `M openapi.yaml`
@@ -103,7 +103,7 @@ The migration, domain change and documentation are independent and run in parall
 
 | Readiness check | Result | Evidence |
 |---|---|---|
-| tests pass | pass | 32 run, 0 failed, 0 skipped |
+| tests pass | pass | 34 run, 0 failed, 0 skipped |
 | change is tested | pass | test sources changed |
 | API contract is current | pass | API sources changed; openapi.yaml updated |
 | runbook is current | pass | README.md updated |
@@ -115,7 +115,7 @@ The migration, domain change and documentation are independent and run in parall
 
 | # | Event | Step | Actor | Detail |
 |---|---|---|---|---|
-| 0 | RUN_CREATED | - | cli | {baseline=bc38a6e84a0b21348514486118e6cdef8b920d4b8f912d1abebddfa5de88286c, faults=[], mode=replay, scenario=brownfield} |
+| 0 | RUN_CREATED | - | cli | {baseline=1a9f732ddaf375f4a32df5aa61c6ccb23dde140a692c1835081e8d8b26e92695, faults=[], mode=replay, scenario=brownfield} |
 | 10 | APPROVAL_REQUESTED | design | engine | {hash=2a1f2cc24e8317d7d125f9aa3b880c439253317a0b67998c4f753222143afcdf, kind=output} |
 | 11 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 12 | APPROVED | design | auto-approver (demo, not a human) | {hash=2a1f2cc24e8317d7d125f9aa3b880c439253317a0b67998c4f753222143afcdf} |
@@ -124,11 +124,11 @@ The migration, domain change and documentation are independent and run in parall
 | 19 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 20 | APPROVED | plan | auto-approver (demo, not a human) | {hash=19462b976ef71798a7f5c6f52179d65dfae139488c745668f2605839a553a7c4} |
 | 25 | GATE_FAILED | task:B1 | gate:policy | {violations=[CHG-04 applied migrations are immutable; add a new version instead of editing src/main/resources/db/migration/V1__links_and_clicks.sql]} |
-| 28 | NODE_FAILED | task:B1 | engine | {attempt=1, error=Gate 'policy' failed: CHG-04 applied migrations are immutable; add a new version instead of editing src/main/resources/db/migration/V1__links_and_clicks.sql, millis=16, tokens=0} |
-| 29 | NODE_RETRY | task:B1 | engine | {nextAttempt=2} |
-| 52 | APPROVAL_REQUESTED | release | engine | {hash=a9ccb1956c48aa7827fcad8251703fa49873f9f21aa3857ea8996b74ef0488ad, kind=before-execution} |
+| 26 | NODE_FAILED | task:B1 | engine | {attempt=1, error=Gate 'policy' failed: CHG-04 applied migrations are immutable; add a new version instead of editing src/main/resources/db/migration/V1__links_and_clicks.sql, millis=40, tokens=0} |
+| 27 | NODE_RETRY | task:B1 | engine | {nextAttempt=2} |
+| 52 | APPROVAL_REQUESTED | release | engine | {hash=14c20ea424b77b13470f57d05e0523b08933f0fcff288f0b2b077c84e2945f5d, kind=before-execution} |
 | 53 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
-| 54 | APPROVED | release | auto-approver (demo, not a human) | {hash=a9ccb1956c48aa7827fcad8251703fa49873f9f21aa3857ea8996b74ef0488ad} |
+| 54 | APPROVED | release | auto-approver (demo, not a human) | {hash=14c20ea424b77b13470f57d05e0523b08933f0fcff288f0b2b077c84e2945f5d} |
 | 59 | RUN_COMPLETED | - | engine | {reason=null} |
 
 ## Metrics
@@ -146,7 +146,7 @@ The migration, domain change and documentation are independent and run in parall
 | approvals | 3 |
 | recoveries | 1 |
 | mttrSeconds | 1.026 |
-| endToEndSeconds | 80.364 |
-| activeSeconds | 80.087 |
+| endToEndSeconds | 86.672 |
+| activeSeconds | 86.352 |
 
 Audit chain: intact, 60 events.

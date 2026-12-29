@@ -49,6 +49,7 @@ still run on the new schema if you need to roll back, but it would ignore deacti
 - Rate limits are per instance and use the direct peer address, so a proxy needs its own limit.
 - The blocklist is static configuration; there is no reputation feed, and redirect chains are not followed.
 - The cache saves the link lookup only. Each redirect still writes its click before responding.
-- H2 suits a single instance. Running several needs a shared database.
+- H2 suits a single instance. To run several, use PostgreSQL: set `SHORTENER_DB_URL`, `SHORTENER_DB_USER` and
+  `SHORTENER_DB_PASSWORD`.
 
 The API contract is in `openapi.yaml`.

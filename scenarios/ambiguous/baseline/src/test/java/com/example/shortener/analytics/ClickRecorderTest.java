@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest(properties = {"shortener.api-key=test-key", "spring.datasource.url=jdbc:h2:mem:clicks;DB_CLOSE_DELAY=-1"})
+@SpringBootTest(properties = {"shortener.api-key=test-key", "spring.datasource.url=${SHORTENER_TEST_DB_URL:jdbc:h2:mem:clicks;DB_CLOSE_DELAY=-1}"})
 class ClickRecorderTest {
     @Autowired ClickRecorder recorder;
     @Autowired LinkRepository links;

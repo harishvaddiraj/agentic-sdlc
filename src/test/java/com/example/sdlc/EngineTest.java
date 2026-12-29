@@ -99,8 +99,10 @@ class EngineTest {
         handlers.put("release", c -> released.incrementAndGet());
         create(NodeSpec.of("a"), NodeSpec.of("release", "a").approval(Approval.BEFORE_EXECUTION), NodeSpec.of("end", "release"));
         assertThat(engine().drive("r").status).isEqualTo(Status.WAITING_FOR_APPROVAL);
-        assertThatThrownBy(() -> engine().approve("r", "release", "agent-7")).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> engine().approve("r", "release", null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> engine().approve("r", "a", "sam")).hasMessageContaining("not awaiting approval");
+        for (String notAPerson : new String[] {"agent-7", " Agent-7", "ENGINE", " ", null}) {
+            assertThatThrownBy(() -> engine().approve("r", "release", notAPerson)).isInstanceOf(IllegalArgumentException.class);
+        }
         engine().approve("r", "release", "sam");
         // The input changes after approval, so that approval must not carry over.
         engine().amend("r", "sam", "more");
@@ -119,6 +121,48 @@ class EngineTest {
         engine().reject("r", "a", "sam", "too complex");
         engine().drive("r");
         assertThat(store.readArtifact("r", "a", 2, String.class)).contains("too complex");
+    }
+
+    @Test
+    void rejectingASideEffectEndsTheRunWithoutRunningIt() {
+        AtomicInteger released = new AtomicInteger();
+        handlers.put("release", c -> released.incrementAndGet());
+        create(NodeSpec.of("release").approval(Approval.BEFORE_EXECUTION));
+        engine().drive("r");
+        assertThat(engine().reject("r", "release", "sam", "not today").status).isEqualTo(Status.REJECTED);
+        assertThat(engine().drive("r").status).isEqualTo(Status.REJECTED);
+        assertThat(released).hasValue(0);
+        assertThatThrownBy(() -> engine().amend("r", "sam", "more")).hasMessageContaining("closed");
+    }
+
+    @Test
+    void aFailedEntryGateKeepsTheStepFromRunning() {
+        AtomicInteger ran = new AtomicInteger();
+        gates.put("closed", (c, o) -> List.of("not ready"));
+        handlers.put("a", c -> ran.incrementAndGet());
+        create(NodeSpec.of("a").entry("closed"));
+        assertThat(engine().drive("r").status).isEqualTo(Status.FAILED);
+        assertThat(ran).hasValue(0);
+    }
+
+    @Test
+    void integrityFailuresAreNeverRetriedOrReplacedByAFallback() {
+        handlers.put("a", c -> { throw new Steps.Fatal("tampered"); });
+        handlers.put("safe", c -> "fallback");
+        create(NodeSpec.of("a").attempts(3).fallbackTo("safe"));
+        RunState r = engine().drive("r");
+        assertThat(r.status).isEqualTo(Status.FAILED);
+        assertThat(r.node("a").invocations).isEqualTo(1);
+    }
+
+    @Test
+    void aFailedRunCanBeResumed() {
+        AtomicInteger calls = new AtomicInteger();
+        handlers.put("a", c -> { if (calls.incrementAndGet() == 1) throw new IOException("down"); return "ok"; });
+        create(NodeSpec.of("a"), NodeSpec.of("b", "a"));
+        assertThat(engine().drive("r").status).isEqualTo(Status.FAILED);
+        assertThat(engine().drive("r").status).isEqualTo(Status.COMPLETED);
+        assertThat(events("NODE_RESUMED")).isEqualTo(1);
     }
 
     @Test
@@ -198,6 +242,12 @@ class EngineTest {
         handlers.put("a", c -> { c.tokens().addAndGet(5000); return "a"; });
         create(NodeSpec.of("a"), NodeSpec.of("b", "a"));
         assertThat(engine().drive("r").statusReason).contains("token budget");
+
+        create(NodeSpec.of("a"));
+        var noTime = new WorkflowEngine.Limits(4, 1, maxTokens, Duration.ofMillis(-1), Duration.ZERO);
+        RunState late = new WorkflowEngine(store, new WorkflowEngine.Registry(handlers, gates, expander, (c, o) -> true, input), noTime).drive("r");
+        assertThat(late.status).isEqualTo(Status.SAFE_STOPPED);
+        assertThat(late.statusReason).contains("wall-clock");
     }
 
     @Test
@@ -233,6 +283,20 @@ class EngineTest {
         assertThat(AuditLog.verify(log)).isNull();
         Files.writeString(log, Files.readString(log).replace("NODE_SUCCEEDED", "NODE_APPROVED"));
         assertThat(AuditLog.verify(log)).contains("broken");
+    }
+
+    @Test
+    void auditDetectsARemovedEventAndMetricsComeFromIt() throws IOException {
+        handlers.put("a", c -> { if (c.attempt() == 1) throw new IOException("boom"); return "ok"; });
+        create(NodeSpec.of("a").attempts(2));
+        engine().drive("r");
+        assertThat(Metrics.of(store.audit("r").events())).containsEntry("executions", 2L).containsEntry("executionSuccessRate", 0.5)
+                .containsEntry("retries", 1L).containsEntry("recoveries", 1);
+        Path log = store.dir("r").resolve("audit.jsonl");
+        List<String> lines = new ArrayList<>(Files.readAllLines(log));
+        lines.remove(1);
+        Files.write(log, lines);
+        assertThat(AuditLog.verify(log)).contains("broken at event 1");
     }
 
     @Test

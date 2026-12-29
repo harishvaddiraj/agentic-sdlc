@@ -66,7 +66,11 @@ final class Commands {
         }
         String id = args.get(1);
         switch (args.getFirst()) {
-            case "run" -> { return drive(create(id, live, requirement, faults), auto); }
+            case "run" -> {
+                // Fails on a missing API key before a run is created.
+                engines.create(live ? "live" : "replay");
+                return drive(create(id, live, requirement, faults), auto);
+            }
             case "resume" -> {
                 Files.deleteIfExists(store.stopFile(id));
                 return drive(id, auto);

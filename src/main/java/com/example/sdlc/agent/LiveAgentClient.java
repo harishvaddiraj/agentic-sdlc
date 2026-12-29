@@ -1,30 +1,25 @@
 package com.example.sdlc.agent;
 
-import com.anthropic.models.messages.OutputConfig;
 import com.example.sdlc.engine.Json;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
-import org.springframework.ai.anthropic.AnthropicChatOptions;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.converter.BeanOutputConverter;
 
 /**
- * Live Claude through Spring AI. Responses are streamed (long outputs outlast HTTP timeouts), constrained to
+ * Live models through Spring AI. Responses are streamed (long outputs outlast HTTP timeouts), constrained to
  * the artifact's JSON schema, and saved in replay format so a good live run can become a fixture.
  */
-public final class ClaudeAgentClient implements AgentClient {
-    private final ChatClient chat;
-    private final int maxTokens;
+public final class LiveAgentClient implements AgentClient {
+    private final Map<String, ModelProvider> providers;
     private final Duration timeout;
     private final Path runs;
 
-    public ClaudeAgentClient(ChatModel chatModel, int maxTokens, Duration timeout, Path runs) {
-        this.chat = ChatClient.create(chatModel);
-        this.maxTokens = maxTokens;
+    public LiveAgentClient(Map<String, ModelProvider> providers, Duration timeout, Path runs) {
+        this.providers = Map.copyOf(providers);
         this.timeout = timeout;
         this.runs = runs;
     }
@@ -32,17 +27,13 @@ public final class ClaudeAgentClient implements AgentClient {
     @Override
     public <T> Response<T> call(Request r, Class<T> type) throws Exception {
         var converter = new BeanOutputConverter<>(type);
-        var options = AnthropicChatOptions.builder()
-                .model(r.model())
-                .maxTokens(maxTokens)
-                .thinkingAdaptive()
-                .effort(OutputConfig.Effort.MEDIUM)
-                .outputSchema(converter.getJsonSchema());
+        ModelProvider provider = providers.get(r.model().provider());
+        var options = provider.options(r.model().name(), converter.getJsonSchema());
 
         StringBuilder text = new StringBuilder();
         AtomicReference<String> finish = new AtomicReference<>("");
         AtomicLong tokens = new AtomicLong();
-        chat.prompt().options(options).system(s -> s.text("{system}").param("system", r.system()))
+        provider.chat().prompt().options(options).system(s -> s.text("{system}").param("system", r.system()))
                 .user(u -> u.text("{user}").param("user", r.user()))
                 .stream().chatResponse()
                 .doOnNext(chunk -> {

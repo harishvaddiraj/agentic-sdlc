@@ -81,11 +81,11 @@ public final class StageRegistry {
 
     private <T> T ask(NodeContext ctx, String role, Class<T> type) throws Exception {
         boolean afterVerify = ctx.versions().containsKey("verify");
-        String model = null;
+        ModelRouter.Model model = null;
         if (router.isPresent()) {
-            var route = router.get().route(ctx.spec().task() == null ? null : ctx.spec().task().kind(), ctx.feedback().size());
+            var route = router.get().route(ctx.spec().id(), ctx.spec().task() == null ? null : ctx.spec().task().kind(), ctx.feedback().size());
             model = route.model();
-            ctx.audit().record("MODEL_SELECTED", ctx.spec().id(), "router", Map.of("model", model, "reason", route.reason()));
+            ctx.audit().record("MODEL_SELECTED", ctx.spec().id(), "router", Map.of("model", model.toString(), "reason", route.reason()));
         }
         var response = agents.call(new AgentClient.Request(ctx.scenario(), ctx.runId(), ctx.spec().id(), ctx.invocation(), model,
                 Prompts.system(role), Prompts.user(ctx, afterVerify ? ctx.workspace() : ctx.baseline())), type);

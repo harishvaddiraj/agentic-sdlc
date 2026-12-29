@@ -31,6 +31,7 @@ The service refuses to start without `SHORTENER_API_KEY`. Run the tests with `./
 
 - One shared API key; there are no per-user accounts or link ownership.
 - Rate limits are per instance and use the direct peer address, so a proxy needs its own limit.
-- H2 suits a single instance. Running several needs a shared database.
+- H2 suits a single instance. To run several, use PostgreSQL: set `SHORTENER_DB_URL`, `SHORTENER_DB_USER` and
+  `SHORTENER_DB_PASSWORD`.
 
 The API contract is in `openapi.yaml`.

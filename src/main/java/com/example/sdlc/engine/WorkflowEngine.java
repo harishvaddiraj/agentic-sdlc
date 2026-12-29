@@ -369,7 +369,8 @@ public final class WorkflowEngine {
     }
 
     private static void requireHuman(String actor) {
-        if (actor == null || actor.isBlank() || actor.startsWith("agent") || actor.equals(ENGINE)) {
+        if (actor == null || actor.isBlank() || actor.strip().toLowerCase(java.util.Locale.ROOT).startsWith("agent")
+                || actor.strip().equalsIgnoreCase(ENGINE)) {
             throw new IllegalArgumentException("A named approver is required; agents cannot approve");
         }
     }

@@ -1,6 +1,6 @@
 # Engineering summary: greenfield
 
-- **Run:** `greenfield-20261229-225642-1a2d`, status **COMPLETED**
+- **Run:** `greenfield-20261229-232141-2d4e`, status **COMPLETED**
 - **Agent mode:** replay of checked-in responses; builds, tests, gates and release ran for real
 - **Injected faults:** [release, review]
 - **Request:** Build a URL shortener service from scratch. It needs APIs to create short links and redirect visitors, click analytics, optional link expiry, and basic protection against abuse. Redirects must keep working when analytics does not.
@@ -75,7 +75,7 @@ Persistence comes first because both domain packages build on it. Tests follow t
 
 ## Validation
 
-22 tests run, 0 failed, 0 skipped.
+24 tests run, 0 failed, 0 skipped.
 
 - `A README.md`
 - `A openapi.yaml`
@@ -99,6 +99,7 @@ Persistence comes first because both domain packages build on it. Tests follow t
 - `A src/main/java/com/example/shortener/link/UrlValidator.java`
 - `A src/main/resources/application.yaml`
 - `A src/main/resources/db/migration/V1__links_and_clicks.sql`
+- `A src/test/java/com/example/shortener/api/CodeCollisionTest.java`
 - `A src/test/java/com/example/shortener/api/RateLimitFilterTest.java`
 - `A src/test/java/com/example/shortener/api/ShortenerIntegrationTest.java`
 - `A src/test/java/com/example/shortener/link/UrlValidatorTest.java`
@@ -108,7 +109,7 @@ Persistence comes first because both domain packages build on it. Tests follow t
 
 | Readiness check | Result | Evidence |
 |---|---|---|
-| tests pass | pass | 22 run, 0 failed, 0 skipped |
+| tests pass | pass | 24 run, 0 failed, 0 skipped |
 | change is tested | pass | test sources changed |
 | API contract is current | pass | API sources changed; openapi.yaml updated |
 | runbook is current | pass | README.md updated |
@@ -120,24 +121,24 @@ Persistence comes first because both domain packages build on it. Tests follow t
 
 | # | Event | Step | Actor | Detail |
 |---|---|---|---|---|
-| 0 | RUN_CREATED | - | cli | {baseline=22dd71627d3ce4df1123677df1805503cfe2e8c44301f478ffd1ad3dfbc44bcf, faults=[release, review], mode=replay, scenario=greenfield} |
+| 0 | RUN_CREATED | - | cli | {baseline=3e312793ec6a27448fab131587e8f0336149622d6c1e213d54adf51153c18db8, faults=[release, review], mode=replay, scenario=greenfield} |
 | 10 | APPROVAL_REQUESTED | design | engine | {hash=049b972f94cf222461c03fba530171c80b5160eae255098234be2aa5b5b73b5f, kind=output} |
 | 11 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 12 | APPROVED | design | auto-approver (demo, not a human) | {hash=049b972f94cf222461c03fba530171c80b5160eae255098234be2aa5b5b73b5f} |
 | 17 | GRAPH_PLANNED | plan | engine | {added=[task:T1, task:T2, task:T3, task:T4, task:T5, task:T6], changed=[verify], removed=[]} |
 | 37 | ROLLBACK | verify | verifier | {log=logs/verify-1.log, scope=workspace, to=baseline} |
-| 38 | NODE_FAILED | verify | engine | {attempt=1, error=7 test(s) failed: [com.example.shortener.api.ShortenerIntegrationTest, com.example.shortener.link.UrlValidatorTest], millis=51446, tokens=0} |
+| 38 | NODE_FAILED | verify | engine | {attempt=1, error=7 test(s) failed: [com.example.shortener.api.ShortenerIntegrationTest, com.example.shortener.link.UrlValidatorTest], millis=59062, tokens=0} |
 | 39 | REPAIR_SCHEDULED | verify | engine | {cycle=1, targets=[task:T2]} |
 | 43 | NODE_INVALIDATED | task:T4 | engine | {reason=upstream output changed} |
 | 52 | NODE_FAILED | review | engine | {attempt=1, error=Injected fault: review agent unavailable, millis=0, tokens=0} |
 | 53 | NODE_RETRY | review | engine | {nextAttempt=2} |
 | 56 | NODE_FAILED | review | engine | {attempt=2, error=Injected fault: review agent unavailable, millis=1004, tokens=0} |
 | 57 | NODE_FALLBACK | review | engine | {handler=review-fallback} |
-| 61 | APPROVAL_REQUESTED | release | engine | {hash=acc8d58a1d8b612f7fe132b5c3c58fe23f218a5a392c962a6802f8cd9f83520c, kind=before-execution} |
+| 61 | APPROVAL_REQUESTED | release | engine | {hash=819fff9cce339f34bf818ffe8ecf2a716cb8d5ddb2d40457969f5a8d2151d515, kind=before-execution} |
 | 62 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
-| 63 | APPROVED | release | auto-approver (demo, not a human) | {hash=acc8d58a1d8b612f7fe132b5c3c58fe23f218a5a392c962a6802f8cd9f83520c} |
+| 63 | APPROVED | release | auto-approver (demo, not a human) | {hash=819fff9cce339f34bf818ffe8ecf2a716cb8d5ddb2d40457969f5a8d2151d515} |
 | 67 | ROLLBACK | release | releaser | {cause=Injected fault: post-release verification failed, scope=release, to=nothing deployed} |
-| 68 | NODE_FAILED | release | engine | {attempt=1, error=Injected fault: post-release verification failed, millis=11260, tokens=0} |
+| 68 | NODE_FAILED | release | engine | {attempt=1, error=Injected fault: post-release verification failed, millis=11085, tokens=0} |
 | 69 | NODE_RETRY | release | engine | {nextAttempt=2} |
 | 73 | RUN_COMPLETED | - | engine | {reason=null} |
 
@@ -155,8 +156,8 @@ Persistence comes first because both domain packages build on it. Tests follow t
 | policyBlocks | 0 |
 | approvals | 2 |
 | recoveries | 3 |
-| mttrSeconds | 13.066 |
-| endToEndSeconds | 102.299 |
-| activeSeconds | 102.158 |
+| mttrSeconds | 13.238 |
+| endToEndSeconds | 110.309 |
+| activeSeconds | 110.175 |
 
 Audit chain: intact, 74 events.

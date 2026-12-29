@@ -15,7 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = {"shortener.api-key=test-key", "shortener.safety.blocked-domains=bad.example",
-        "spring.datasource.url=jdbc:h2:mem:blocked;DB_CLOSE_DELAY=-1"})
+        "spring.datasource.url=${SHORTENER_TEST_DB_URL:jdbc:h2:mem:blocked;DB_CLOSE_DELAY=-1}"})
 @AutoConfigureMockMvc
 class BlockedDestinationTest {
     @Autowired MockMvc mvc;

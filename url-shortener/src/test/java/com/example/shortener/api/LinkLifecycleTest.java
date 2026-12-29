@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest(properties = {"shortener.api-key=test-key", "shortener.creates-per-minute=1000",
-        "spring.datasource.url=jdbc:h2:mem:lifecycle;DB_CLOSE_DELAY=-1"})
+        "spring.datasource.url=${SHORTENER_TEST_DB_URL:jdbc:h2:mem:lifecycle;DB_CLOSE_DELAY=-1}"})
 @AutoConfigureMockMvc
 class LinkLifecycleTest {
     @Autowired MockMvc mvc;

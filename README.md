@@ -9,7 +9,9 @@ Its test subject is a URL shortener, built and then changed twice by the orchest
 | `src/` | The orchestrator: Java 25, Spring Boot 4.2, Spring AI 2.1 |
 | `scenarios/` | Three requests with their starting code and replay responses |
 | `url-shortener/` | The finished service, after all three scenarios |
+| `loadtest/` | Load test and results |
 | `evidence/` | Summaries and audit logs from real runs |
+| `CLAUDE.md` | Commands and rules for anyone changing this with an AI assistant |
 | `docs/ARCHITECTURE.md` | Components, control flow, decisions, risks and trade-offs |
 
 ## Where each requirement is met
@@ -50,10 +52,10 @@ Leave out `--auto-approve` to make the decisions yourself. The run stops at each
 
 ```bash
 ./sdlc run ambiguous
-./sdlc answer  <run> "Block configured domains; cache lookups for 30 seconds" --as Priya
+./sdlc answer  <run> "Block configured domains; cache lookups for 30 seconds" --as <name>
 ./sdlc show    <run> design
-./sdlc approve <run> design --as Priya
-./sdlc reject  <run> design --as Priya --reason "Explain the cache trade-off"
+./sdlc approve <run> design --as <name>
+./sdlc reject  <run> design --as <name> --reason "Explain the cache trade-off"
 ./sdlc audit   <run>      # every event, plus a tamper check
 ./sdlc metrics <run>
 ```
@@ -67,38 +69,61 @@ agent is down, so a fallback hands the review to the approver). `stop` and `resu
 during development and include deliberate mistakes. Only the model is replaced: gates, builds, tests, approvals,
 rollback and release all really run. Replay ignores the wording of your answers.
 
-Live mode sends the same requests to Claude through Spring AI:
+Live mode sends the same requests to real models through Spring AI. Set a key for one or more providers:
 
 ```bash
-export ANTHROPIC_API_KEY=...
+export ANTHROPIC_API_KEY=...   # and/or OPENAI_API_KEY, GEMINI_API_KEY, XAI_API_KEY
 ./sdlc run greenfield --live
 ./sdlc run brownfield --live --requirement "Add an endpoint that lists links created this week"
 ```
 
-A router picks the model for each step, and moves up a tier whenever an output is rejected:
+A router picks the model for each step:
 
-| Tier | Default model | Starts here |
-|---|---|---|
-| Strong | `claude-opus-5-6` | Requirements, design, plan, review, migrations |
-| Balanced | `claude-sonnet-5-6` | Code and tests |
-| Fast | `claude-haiku-5-5` | Documentation |
+| Tier | Starts here | Claude | OpenAI | Gemini | Grok |
+|---|---|---|---|---|---|
+| Strong | Requirements, design, plan, review, migrations | `claude-opus-5-6` | `gpt-6.3-astra` | `gemini-4-carbon` | `grok-4.7` |
+| Balanced | Code and tests | `claude-sonnet-5-6` | `gpt-6.2-sol` | `gemini-4-neon` | `grok-4.7` |
+| Fast | Documentation | `claude-haiku-5-5` | `gpt-6-luna` | `gemini-3.5-flash-lite` | `grok-4.3` |
 
-Every choice and its reason is in the audit log. Change the tiers under `sdlc.models` in `application.yaml`, or set
-`SDLC_MODEL` to use one model throughout. `claude-opus-5-6` requires 30-day data retention.
+- It uses the first provider that has a key, in the order shown. A rejected output moves up a tier, then to the next provider.
+- With two or more providers, the review goes to a different one from the first choice for writing code.
+- Every choice and its reason is in the audit log. Edit the lists under `sdlc.tiers` in `application.yaml`, or set
+  `SDLC_MODEL=openai:gpt-6.2-sol` to use one model throughout.
+- **Your code is sent to any provider whose key is set.** Unset keys you do not want used. Free tiers may train on what you send.
+- `claude-opus-5-6` requires 30-day data retention.
 
-So far, live mode has only been tested against a local stub of the API, not the real service. It runs model-written code
+So far, live mode has only been tested against local stubs of the APIs, not the real services. It runs model-written code
 on your machine with your permissions, so use a container or a disposable machine.
+
+## Trade-offs
+
+| Choice | Why | What it costs |
+|---|---|---|
+| Spring AI, not direct API calls | One streaming and JSON-schema path for four providers, plus Spring configuration and testing | New provider features arrive later, and it adds many libraries. `AgentClient` keeps it replaceable |
+| Own workflow engine, not Spring AI agents, LangGraph or Temporal | Re-planning by content hash and approvals tied to exact content are the core of the task, and it can be explained line by line | One machine only. At scale, Temporal could replace the engine and keep the steps |
+| Rule-based model router, not an AI one | Free, repeatable and explained in the audit log | The starting tiers are judgement, not measured |
+| Replay by default | Anyone can run it, and tests give the same result each time | Shows orchestration, not model quality |
+| People approve design, live-data plans and release only | Approving every step teaches people to click yes | Code reaches the test stage unread; policy, tests and review stand in between |
+| Pattern-based policy checks | Fast, clear and predictable | Can be evaded. They catch mistakes, not attacks, so production needs a sandbox |
+| Each click is saved before redirecting | No lost clicks under load, on H2 or PostgreSQL | Every redirect waits for a database write ([figures](loadtest/README.md)) |
+| `302` redirects with `no-store` | Every click is counted, and switching a link off works at once | Browsers cannot cache, so every visit reaches the service |
+
+More decisions and known limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#key-decisions).
 
 ## Testing
 
 ```bash
-./gradlew test                       # engine, policy, stages, and the Claude client against a stub
+./gradlew test                       # engine, policy, stages, routing, and the model clients against stubs
 (cd url-shortener && ./gradlew test) # the service
+java loadtest/LoadTest.java url-shortener/build/libs/url-shortener.jar   # after ./gradlew bootJar there
 ```
 
-GitHub Actions runs both suites and all four runs in `evidence/` on every push. Each scenario job shows its summary.
+GitHub Actions runs both suites, the service's tests on PostgreSQL, a load test, and all four runs in `evidence/` on every
+push. The scenario and load-test jobs show their results on the run page. See [loadtest/](loadtest/README.md) for figures.
 
 - **Engine tests** use small fake steps to cover parallelism, retries, fallback, repair limits, approvals, re-planning,
   safe stop, crash recovery and audit tampering.
+- **Delivery tests** use a stand-in build script to cover who gets blamed for a failure, workspace and release rollback,
+  tampering after approval, readiness checks and what a build can see of the environment.
 - **Scenario runs** are the end-to-end tests. Each builds and tests the service, starts it, and calls it over HTTP.
-- **Not covered:** live model quality, whether the routing tiers are the best choice, load or latency, and databases other than H2.
+- **Not covered:** live model quality, whether the routing tiers are the best choice, sustained or multi-machine load, and databases other than H2 and PostgreSQL.

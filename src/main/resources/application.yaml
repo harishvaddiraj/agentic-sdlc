@@ -7,12 +7,17 @@ spring:
       # A placeholder lets replay mode start without credentials; the live command checks for a real key.
       api-key: ${ANTHROPIC_API_KEY:not-configured}
 sdlc:
-  # Set to use one model for every step. When empty, ModelRouter picks a tier per step.
+  # provider:model for every step. When empty, ModelRouter picks per step.
   model: ${SDLC_MODEL:}
-  models:
-    fast: claude-haiku-5-5
-    balanced: claude-sonnet-5-6
-    strong: claude-opus-5-6
+  # In order of preference. Providers without a key are skipped.
+  tiers:
+    fast: ["claude:claude-haiku-5-5", "openai:gpt-6-luna", "gemini:gemini-3.5-flash-lite", "grok:grok-4.3"]
+    balanced: ["claude:claude-sonnet-5-6", "openai:gpt-6.2-sol", "gemini:gemini-4-neon", "grok:grok-4.7"]
+    strong: ["claude:claude-opus-5-6", "openai:gpt-6.3-astra", "gemini:gemini-4-carbon", "grok:grok-4.7"]
+  providers:
+    openai: {base-url: "https://api.openai.com/v1", api-key: "${OPENAI_API_KEY:}"}
+    gemini: {base-url: "https://generativelanguage.googleapis.com/v1beta/openai", api-key: "${GEMINI_API_KEY:}"}
+    grok: {base-url: "https://api.grok.com/v1", api-key: "${XAI_API_KEY:}"}
 logging:
   level:
     root: warn

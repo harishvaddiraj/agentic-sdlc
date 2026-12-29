@@ -1,6 +1,6 @@
 # Engineering summary: ambiguous
 
-- **Run:** `ambiguous-20261229-225641-0ee2`, status **COMPLETED**
+- **Run:** `ambiguous-20261229-232139-d2ad`, status **COMPLETED**
 - **Agent mode:** replay of checked-in responses; builds, tests, gates and release ran for real
 - **Request:** Make our short links safer and faster.
 - **Human input:** Safer means refusing destinations on a domain blocklist we configure, including links that already exist. Faster means fewer database reads when redirecting; an in-memory cache is fine if other instances catch up within 30 seconds, but switching a link off must work immediately on the instance that handled it.
@@ -77,7 +77,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 
 ## Validation
 
-37 tests run, 0 failed, 0 skipped.
+39 tests run, 0 failed, 0 skipped.
 
 - `M README.md`
 - `M openapi.yaml`
@@ -99,7 +99,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 
 | Readiness check | Result | Evidence |
 |---|---|---|
-| tests pass | pass | 37 run, 0 failed, 0 skipped |
+| tests pass | pass | 39 run, 0 failed, 0 skipped |
 | change is tested | pass | test sources changed |
 | API contract is current | pass | API sources changed; openapi.yaml updated |
 | runbook is current | pass | README.md updated |
@@ -111,7 +111,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 
 | # | Event | Step | Actor | Detail |
 |---|---|---|---|---|
-| 0 | RUN_CREATED | - | cli | {baseline=1ce5810df7c5ea9c10aa7dfe239ab8af28b9ec31a912acf509d157c585eacb70, faults=[], mode=replay, scenario=ambiguous} |
+| 0 | RUN_CREATED | - | cli | {baseline=546d798c3648eae76c1dfcd110536d8e2e9d8103ef0faa05787f6556d96c3c8a, faults=[], mode=replay, scenario=ambiguous} |
 | 6 | INPUT_REQUESTED | requirements | engine | {questions=[Q1: What should 'safer' protect against: harmful destinations, abuse of the API, or guessing of codes?, Q2: What should be faster, and how out of date may a redirect be?]} |
 | 8 | RUN_WAITING_FOR_INPUT | - | engine | {reason=null} |
 | 9 | REQUIREMENT_AMENDED | - | auto-approver (demo, not a human) | {text=Safer means refusing destinations on a domain blocklist we configure, including links that already exist. Faster means fewer database reads when redirecting; an in-memory cache is fine if other instances catch up w… |
@@ -121,7 +121,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 | 22 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 23 | APPROVED | design | auto-approver (demo, not a human) | {hash=367bf47f7c89afc1e3ac900d0a53c029406bdb446a86105c1c4fdd4f1a4df80f} |
 | 28 | GRAPH_PLANNED | plan | engine | {added=[task:C1, task:C2, task:C3, task:C4, task:C5], changed=[verify], removed=[]} |
-| 52 | APPROVAL_REQUESTED | release | engine | {hash=bc09a481d2d8141a50748ff1f25ce1a6dca7683a9ad0a2b890a34e69429bff06, kind=before-execution} |
+| 52 | APPROVAL_REQUESTED | release | engine | {hash=c10a71170cafc214b8ba2ff452b60018c8ab61bca51d08c75a39802121480a37, kind=before-execution} |
 | 53 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 54 | REQUIREMENT_AMENDED | - | auto-approver (demo, not a human) | {text=Operations also needs a metric that counts refused destinations.} |
 | 56 | NODE_INVALIDATED | requirements | engine | {reason=upstream output changed} |
@@ -140,9 +140,9 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 | 96 | NODE_INVALIDATED | review | engine | {reason=upstream output changed} |
 | 97 | NODE_INVALIDATED | readiness | engine | {reason=upstream output changed} |
 | 103 | NODE_INVALIDATED | release | engine | {reason=upstream output changed} |
-| 104 | APPROVAL_REQUESTED | release | engine | {hash=989b1c59ad2ce9bc1649941ba019faa61c61b4b7ea9fc328287fc6de05de0135, kind=before-execution} |
+| 104 | APPROVAL_REQUESTED | release | engine | {hash=47182485440da2cbfafa83fa2fb1c94d38de96132e57df636d5d927cf7e940a2, kind=before-execution} |
 | 105 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
-| 106 | APPROVED | release | auto-approver (demo, not a human) | {hash=989b1c59ad2ce9bc1649941ba019faa61c61b4b7ea9fc328287fc6de05de0135} |
+| 106 | APPROVED | release | auto-approver (demo, not a human) | {hash=47182485440da2cbfafa83fa2fb1c94d38de96132e57df636d5d927cf7e940a2} |
 | 111 | RUN_COMPLETED | - | engine | {reason=null} |
 
 ## Metrics
@@ -160,7 +160,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 | approvals | 3 |
 | recoveries | 0 |
 | mttrSeconds | 0.0 |
-| endToEndSeconds | 98.592 |
-| activeSeconds | 98.322 |
+| endToEndSeconds | 104.168 |
+| activeSeconds | 103.769 |
 
 Audit chain: intact, 112 events.
