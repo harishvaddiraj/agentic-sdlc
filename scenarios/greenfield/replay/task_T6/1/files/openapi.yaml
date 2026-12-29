@@ -1,0 +1,71 @@
+openapi: 3.1.0
+info: {title: URL shortener, version: 1.0.0}
+security: [{apiKey: []}]
+paths:
+  /api/links:
+    post:
+      summary: Create a short link
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateLink'}}}
+      responses:
+        '201':
+          description: Created. Location holds the short URL.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Link'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+  /api/links/{code}:
+    parameters: [{$ref: '#/components/parameters/Code'}]
+    get:
+      summary: Get a link
+      responses:
+        '200': {description: The link, content: {application/json: {schema: {$ref: '#/components/schemas/Link'}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/links/{code}/stats:
+    parameters: [{$ref: '#/components/parameters/Code'}]
+    get:
+      summary: Click statistics
+      responses:
+        '200': {description: Statistics, content: {application/json: {schema: {$ref: '#/components/schemas/Stats'}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+  /{code}:
+    parameters: [{$ref: '#/components/parameters/Code'}]
+    get:
+      summary: Redirect to the original URL
+      security: []
+      responses:
+        '302': {description: Redirect, headers: {Location: {schema: {type: string, format: uri}}}}
+        '404': {$ref: '#/components/responses/Problem'}
+        '410': {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    apiKey: {type: apiKey, in: header, name: X-Api-Key}
+  parameters:
+    Code: {name: code, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{4,32}$'}}
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content: {application/problem+json: {schema: {type: object, properties: {status: {type: integer}, title: {type: string}, detail: {type: string}}}}}
+  schemas:
+    CreateLink:
+      type: object
+      required: [url]
+      properties:
+        url: {type: string, format: uri, maxLength: 2048}
+        expiresAt: {type: string, format: date-time}
+    Link:
+      type: object
+      properties:
+        code: {type: string}
+        shortUrl: {type: string, format: uri}
+        url: {type: string, format: uri}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+    Stats:
+      type: object
+      properties:
+        code: {type: string}
+        totalClicks: {type: integer, format: int64}
+        last7Days: {type: array, items: {type: object, properties: {date: {type: string, format: date}, clicks: {type: integer}}}}
+        topReferrers: {type: array, items: {type: object, properties: {host: {type: string}, clicks: {type: integer}}}}

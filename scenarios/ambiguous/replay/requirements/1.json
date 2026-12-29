@@ -1,0 +1,37 @@
+{
+ "title": "Safer and faster short links",
+ "nonFunctional": [
+  "Bounded memory use",
+  "Error responses do not reveal blocklist rules"
+ ],
+ "outOfScope": [
+  "Reputation feeds and malware scanning",
+  "A shared cache across instances",
+  "Following redirect chains"
+ ],
+ "problemStatement": "The request names two goals without saying what they mean. Several incompatible designs would satisfy the words, so a person must choose.",
+ "functional": [
+  "Improve link safety (undefined)",
+  "Improve speed (undefined)"
+ ],
+ "acceptanceCriteria": [
+  "To be written once Q1 and Q2 are answered"
+ ],
+ "ambiguities": [
+  {
+   "id": "Q1",
+   "question": "What should 'safer' protect against: harmful destinations, abuse of the API, or guessing of codes?",
+   "whyItMatters": "Each leads to a different design. API keys, rate limits and random codes already exist.",
+   "blocking": true,
+   "proposedDefault": "Refuse destinations on a configurable domain blocklist, for new and existing links"
+  },
+  {
+   "id": "Q2",
+   "question": "What should be faster, and how out of date may a redirect be?",
+   "whyItMatters": "Caching speeds up redirects but delays the effect of switching a link off",
+   "blocking": true,
+   "proposedDefault": "Cache link lookups in memory for up to 30 seconds, with immediate effect on the handling instance"
+  }
+ ],
+ "assumptions": []
+}

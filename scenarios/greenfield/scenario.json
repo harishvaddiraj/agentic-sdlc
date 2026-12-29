@@ -1,0 +1,4 @@
+{
+  "requirement": "Build a URL shortener service from scratch. It needs APIs to create short links and redirect visitors, click analytics, optional link expiry, and basic protection against abuse. Redirects must keep working when analytics does not.",
+  "baseline": "greenfield/baseline"
+}

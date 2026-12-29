@@ -1,0 +1,8 @@
+{"title":"Accurate totals, custom codes and deactivation",
+"problemStatement":"Click totals are updated by reading and then writing a number, so simultaneous clicks overwrite each other. Make counting correct and repair existing totals. Add client-chosen codes and a way to disable a link while keeping its data.",
+"functional":["Count every recorded click exactly once under concurrency","Correct totals already stored","Accept an optional alias at creation","Deactivate a link without deleting it"],
+"nonFunctional":["Existing links and clients keep working","The schema change is additive"],
+"acceptanceCriteria":["200 simultaneous clicks produce a total of 200","A taken alias returns 409 and an unusable one 400","A deactivated link returns 410 and still reports its statistics","Creating without an alias behaves as before"],
+"ambiguities":[{"id":"Q1","question":"Can a deactivated alias be reused?","whyItMatters":"Reuse would mix two links' histories and could hijack links already shared","blocking":false,"proposedDefault":"No, it stays reserved"}],
+"assumptions":["click_events is complete, because each event is a separate insert","A short stop during the upgrade is acceptable"],
+"outOfScope":["Reactivating links","Changing a link's destination"]}

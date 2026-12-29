@@ -1,0 +1,2 @@
+{"verdict":"APPROVE","summary":"The cause is removed rather than masked: the absolute setter is gone and the increment is atomic. The migration is additive.",
+"findings":[{"severity":"LOW","path":"src/main/resources/db/migration/V2__link_deactivation.sql","detail":"The backfill touches every link in one transaction. Fine at this size; batch it for a very large table."}]}

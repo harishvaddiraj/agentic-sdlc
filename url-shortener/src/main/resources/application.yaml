@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: url-shortener
+  datasource:
+    # In-memory by default. Set SHORTENER_DB_URL (e.g. jdbc:h2:file:./data/shortener) to keep data.
+    url: ${SHORTENER_DB_URL:jdbc:h2:mem:shortener;DB_CLOSE_DELAY=-1}
+    username: ${SHORTENER_DB_USER:sa}
+    password: ${SHORTENER_DB_PASSWORD:}
+server:
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+shortener:
+  api-key: ${SHORTENER_API_KEY:}
+  base-url: ${SHORTENER_BASE_URL:http://localhost:8080}
+  code-length: 7
+  creates-per-minute: 60

@@ -1,0 +1,16 @@
+{
+ "verdict": "APPROVE",
+ "summary": "The policy runs on every redirect, after the cache, and eviction is ordered correctly against loads in progress.",
+ "findings": [
+  {
+   "severity": "LOW",
+   "path": "src/main/java/com/example/shortener/link/LinkCache.java",
+   "detail": "When full of live entries the cache clears completely, causing a short burst of database reads. Consider an LRU library if the hot set exceeds the limit."
+  },
+  {
+   "severity": "INFO",
+   "path": "src/main/java/com/example/shortener/analytics/ClickRecorder.java",
+   "detail": "The click write is now the main database cost of a redirect, so further speed-ups should start there."
+  }
+ ]
+}

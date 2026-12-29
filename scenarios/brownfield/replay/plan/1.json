@@ -1,0 +1,8 @@
+{"rationale":"The migration, domain change and documentation are independent and run in parallel. Analytics and API both build on the new domain methods but not on each other. Tests come last.",
+"tasks":[
+{"id":"B1","title":"Add active flag and repair totals","kind":"MIGRATION","description":"Add links.active defaulting to true and rebuild click_count from click_events.","dependsOn":[],"ownedPaths":["src/main/resources/db/migration/"]},
+{"id":"B2","title":"Atomic increment, alias and deactivation","kind":"CODE","description":"Replace setClickCount with incrementClickCount, add deactivate, AliasPolicy, alias creation, and active on Link.","dependsOn":[],"ownedPaths":["src/main/java/com/example/shortener/link/"]},
+{"id":"B3","title":"Record clicks atomically","kind":"CODE","description":"ClickRecorder calls incrementClickCount and no longer reads the count.","dependsOn":["B2"],"ownedPaths":["src/main/java/com/example/shortener/analytics/ClickRecorder.java"]},
+{"id":"B4","title":"Expose alias and deactivation","kind":"CODE","description":"Alias on create, DELETE endpoint, active in responses, 409 for a taken alias.","dependsOn":["B2"],"ownedPaths":["src/main/java/com/example/shortener/api/LinkController.java","src/main/java/com/example/shortener/api/ApiExceptionHandler.java"]},
+{"id":"B5","title":"Concurrency regression and lifecycle tests","kind":"TEST","description":"Prove 200 simultaneous clicks are all counted, and cover alias and deactivation behaviour.","dependsOn":["B1","B3","B4"],"ownedPaths":["src/test/"]},
+{"id":"B6","title":"Document API and upgrade","kind":"DOCS","description":"README behaviour and upgrade notes, and the OpenAPI changes.","dependsOn":[],"ownedPaths":["README.md","openapi.yaml"]}]}

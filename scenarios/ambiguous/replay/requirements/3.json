@@ -1,0 +1,32 @@
+{
+ "title": "Safer and faster short links",
+ "nonFunctional": [
+  "Bounded memory use",
+  "Error responses do not reveal blocklist rules"
+ ],
+ "outOfScope": [
+  "Reputation feeds and malware scanning",
+  "A shared cache across instances",
+  "Following redirect chains"
+ ],
+ "problemStatement": "Visitors can be sent to domains the organisation has decided to refuse, and every redirect reads the link from the database. Refuse configured domains for new and existing links, and avoid the repeated read without letting a switched-off link linger.",
+ "functional": [
+  "Refuse destinations on a configured domain blocklist, subdomains included, at creation and redirect",
+  "Serve repeated redirects without reading the link again",
+  "Switching a link off is immediate on the handling instance",
+  "Count refused destinations in a metric"
+ ],
+ "acceptanceCriteria": [
+  "Creating a link to a blocked domain returns 403",
+  "An existing link to a blocked domain returns 403",
+  "Blocking bad.example does not affect notbad.example",
+  "A second lookup within 30 seconds does not read the link from the database",
+  "A link read during deactivation is not served afterwards",
+  "Each refusal increases shortener.destinations.refused by one"
+ ],
+ "ambiguities": [],
+ "assumptions": [
+  "Changing the blocklist by restarting is acceptable",
+  "A latency target was not given, so success is measured as database reads avoided"
+ ]
+}

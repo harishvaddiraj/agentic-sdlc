@@ -1,0 +1,8 @@
+{"title":"URL shortener, first release",
+"problemStatement":"Give API clients a way to turn long web URLs into short codes, send visitors to the original address reliably, and report how often each link is used, without the service becoming an open redirect for dangerous URL schemes.",
+"functional":["Create a link from an http or https URL, with an optional future expiry","Redirect a code to its URL","Report total clicks, daily clicks for 7 days and top referrers","Require an API key for management endpoints"],
+"nonFunctional":["A redirect succeeds even if the click cannot be stored","Codes cannot be guessed by counting","Creation is rate limited","No visitor IP address is stored"],
+"acceptanceCriteria":["POST /api/links returns 201 with a Location header","GET /{code} returns 302 to the original URL with no-store","Unknown codes return 404 and expired codes 410","javascript:, data:, file: and credential-bearing URLs return 400","Management calls without a valid key return 401","A redirect still returns 302 while click storage is failing"],
+"ambiguities":[{"id":"Q1","question":"Should the same URL always get the same code?","whyItMatters":"Deduplication would merge analytics from different campaigns","blocking":false,"proposedDefault":"No, each request creates a new link"},{"id":"Q2","question":"Permanent or temporary redirects?","whyItMatters":"Browsers cache permanent redirects, hiding clicks and ignoring expiry","blocking":false,"proposedDefault":"Temporary (302) with no-store"}],
+"assumptions":["One instance is enough for the first release","Clients are trusted services sharing one key"],
+"outOfScope":["User accounts and link ownership","Malware scanning of destinations","Multi-region deployment"]}

@@ -1,0 +1,59 @@
+{
+ "overview": "A DestinationPolicy decides whether a URL's host is allowed and LinkService asks it at creation and at redirect. A bounded in-process LinkCache sits in front of link lookups. The policy runs after the cache, so caching never bypasses it.",
+ "impactedPaths": [
+  "src/main/java/com/example/shortener/link/LinkService.java",
+  "src/main/java/com/example/shortener/api/ApiExceptionHandler.java"
+ ],
+ "components": [
+  {
+   "name": "safety",
+   "responsibility": "Blocklist matching by whole domain labels"
+  },
+  {
+   "name": "LinkCache",
+   "responsibility": "Bounded, short-lived lookups with race-free eviction"
+  },
+  {
+   "name": "LinkService",
+   "responsibility": "Combine policy, cache and existing rules"
+  }
+ ],
+ "api": [
+  "403 added to POST /api/links and GET /{code}"
+ ],
+ "schemaChanges": [],
+ "decisions": [
+  {
+   "choice": "Check at redirect as well as creation",
+   "rationale": "Existing links must be covered",
+   "rejectedAlternative": "Creation only, which leaves old links live"
+  },
+  {
+   "choice": "In-process cache with a 30 second limit",
+   "rationale": "Meets the stated tolerance with no new infrastructure",
+   "rejectedAlternative": "Redis, which adds a network dependency to every redirect"
+  },
+  {
+   "choice": "Load under the key's lock",
+   "rationale": "Eviction cannot race with a load in progress",
+   "rejectedAlternative": "Separate get and put, which can store a stale link after eviction"
+  }
+ ],
+ "risks": [
+  {
+   "risk": "A switched-off link keeps working",
+   "mitigation": "Evict after commit; TTL covers other instances",
+   "validation": "evictionDuringALoadLeavesNothingStale"
+  },
+  {
+   "risk": "Overblocking similar names",
+   "mitigation": "Match whole labels",
+   "validation": "blocksTheDomainAndItsSubdomainsOnly"
+  },
+  {
+   "risk": "Memory growth",
+   "mitigation": "Entry limit, and unknown codes are not cached",
+   "validation": "doesNotCacheUnknownCodesAndStaysBounded"
+  }
+ ]
+}

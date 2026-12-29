@@ -1,0 +1,74 @@
+# Agentic SDLC: from requirement to released service
+
+An orchestrator that takes a requirement through analysis, design, planning, implementation, testing, review and
+release. AI agents propose the work. Ordinary Java code decides what may run, and people approve what matters.
+Its test subject is a URL shortener, built and then changed twice by the orchestrator.
+
+| Path | What it is |
+|---|---|
+| `src/` | The orchestrator: Java 25, Spring Boot 4.2, Spring AI 2.1 |
+| `scenarios/` | Three requests with their starting code and replay responses |
+| `url-shortener/` | The finished service, after all three scenarios |
+| `evidence/` | Summaries and audit logs from real runs |
+| `docs/ARCHITECTURE.md` | Components, control flow, decisions, risks and trade-offs |
+
+## Setup
+
+You need JDK 25 on `PATH` or in `JAVA_HOME`, and internet access for the first build. Works on macOS and Linux.
+
+```bash
+./sdlc run greenfield --auto-approve    # about a minute; no credentials needed
+```
+
+## The three scenarios
+
+| Scenario | Request | What it shows |
+|---|---|---|
+| `greenfield` | Build the service | Parallel tasks. The first URL validator accepts `javascript:` links, real tests fail, the workspace rolls back and only the responsible task and its dependents are redone |
+| `brownfield` | Fix low click totals; add aliases and deactivation | Impact analysis of existing code. An edit to an applied migration is blocked by policy and redone as a new one. A concurrency test covers the fix |
+| `ambiguous` | "Make our short links safer and faster" | The run stops to ask what that means. A later change re-plans the affected tasks and keeps the unaffected one |
+
+Leave out `--auto-approve` to make the decisions yourself. The run stops at each checkpoint and prints the next command:
+
+```bash
+./sdlc run ambiguous
+./sdlc answer  <run> "Block configured domains; cache lookups for 30 seconds" --as Priya
+./sdlc show    <run> design
+./sdlc approve <run> design --as Priya
+./sdlc reject  <run> design --as Priya --reason "Explain the cache trade-off"
+./sdlc audit   <run>      # every event, plus a tamper check
+./sdlc metrics <run>
+```
+
+To see failure handling, add `--inject release` (release is rolled back, then retried) or `--inject review` (the review
+agent is down, so a fallback hands the review to the approver). `stop` and `resume` pause and continue a run.
+
+## Replay and live modes
+
+**Replay is the default, and its agent responses are not recordings of live runs.** They were written with AI assistance
+during development and include deliberate mistakes. Only the model is replaced: gates, builds, tests, approvals,
+rollback and release all really run. Replay ignores the wording of your answers.
+
+Live mode sends the same requests to Claude through Spring AI:
+
+```bash
+export ANTHROPIC_API_KEY=...
+./sdlc run greenfield --live
+./sdlc run brownfield --live --requirement "Add an endpoint that lists links created this week"
+```
+
+Live mode has been tested against a local stub of the API, **not yet against the real service**. It costs money, and it
+runs model-written code on your machine with your permissions, so use a container or a disposable machine. Set
+`SDLC_MODEL` to change the model; the default is `claude-opus-5-6`, which requires 30-day data retention.
+
+## Testing
+
+```bash
+./gradlew test                       # engine, policy, stages, and the Claude client against a stub
+(cd url-shortener && ./gradlew test) # the service
+```
+
+- **Engine tests** use small fake steps to cover parallelism, retries, fallback, repair limits, approvals, re-planning,
+  safe stop, crash recovery and audit tampering.
+- **Scenario runs** are the end-to-end tests. Each builds and tests the service, starts it, and calls it over HTTP.
+- **Not covered:** live model quality, load or latency, and databases other than H2.

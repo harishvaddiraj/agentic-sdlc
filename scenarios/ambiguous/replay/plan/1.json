@@ -1,0 +1,63 @@
+{
+ "rationale": "The blocklist and cache are independent, so they are built in parallel and joined in the link service.",
+ "tasks": [
+  {
+   "id": "C1",
+   "title": "Destination blocklist",
+   "kind": "CODE",
+   "description": "SafetyProperties and DestinationPolicy.requireAllowed(url), matching whole labels, throwing BlockedDestinationException.",
+   "dependsOn": [],
+   "ownedPaths": [
+    "src/main/java/com/example/shortener/safety/"
+   ]
+  },
+  {
+   "id": "C2",
+   "title": "Link lookup cache",
+   "kind": "CODE",
+   "description": "LinkCache with get(code, loader) and evict(code). Load under the key's lock, 30 second TTL, bounded, no caching of unknown codes.",
+   "dependsOn": [],
+   "ownedPaths": [
+    "src/main/java/com/example/shortener/link/LinkCache.java",
+    "src/main/java/com/example/shortener/link/LinkCacheProperties.java"
+   ]
+  },
+  {
+   "id": "C3",
+   "title": "Apply policy and cache in the link service",
+   "kind": "CODE",
+   "description": "Check the policy at create and resolve, read through the cache in resolve, evict after deactivation, map refusals to 403.",
+   "dependsOn": [
+    "C1",
+    "C2"
+   ],
+   "ownedPaths": [
+    "src/main/java/com/example/shortener/link/LinkService.java",
+    "src/main/java/com/example/shortener/api/ApiExceptionHandler.java"
+   ]
+  },
+  {
+   "id": "C4",
+   "title": "Policy, cache and API tests",
+   "kind": "TEST",
+   "description": "Label matching, TTL, bounds, eviction during a load, and 403 for new and existing links.",
+   "dependsOn": [
+    "C3"
+   ],
+   "ownedPaths": [
+    "src/test/"
+   ]
+  },
+  {
+   "id": "C5",
+   "title": "Document settings and behaviour",
+   "kind": "DOCS",
+   "description": "Settings, 403 responses, cache staleness and limitations.",
+   "dependsOn": [],
+   "ownedPaths": [
+    "README.md",
+    "openapi.yaml"
+   ]
+  }
+ ]
+}

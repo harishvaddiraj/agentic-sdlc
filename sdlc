@@ -1,0 +1,10 @@
+#!/bin/sh
+# Builds once if needed, then runs the orchestrator on Java 25.
+set -e
+cd "$(dirname "$0")"
+if [ ! -f build/libs/sdlc.jar ] || [ -n "$(find src/main build.gradle -newer build/libs/sdlc.jar 2>/dev/null | head -1)" ]; then
+  ./gradlew -q bootJar
+fi
+JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+"$JAVA" -version 2>&1 | head -1 | grep -q '"25' || { echo "Java 25 is required (set JAVA_HOME)" >&2; exit 1; }
+exec "$JAVA" -jar build/libs/sdlc.jar "$@"

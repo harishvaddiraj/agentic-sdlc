@@ -1,0 +1,6 @@
+{
+  "requirement": "Make our short links safer and faster.",
+  "baseline": "ambiguous/baseline",
+  "scriptedAnswer": "Safer means refusing destinations on a domain blocklist we configure, including links that already exist. Faster means fewer database reads when redirecting; an in-memory cache is fine if other instances catch up within 30 seconds, but switching a link off must work immediately on the instance that handled it.",
+  "scriptedAmendment": "Operations also needs a metric that counts refused destinations."
+}
