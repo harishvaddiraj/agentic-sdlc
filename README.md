@@ -12,6 +12,24 @@ Its test subject is a URL shortener, built and then changed twice by the orchest
 | `evidence/` | Summaries and audit logs from real runs |
 | `docs/ARCHITECTURE.md` | Components, control flow, decisions, risks and trade-offs |
 
+## Where each requirement is met
+
+| Requirement | Where to look |
+|---|---|
+| Requirement understanding | "Problem" in each [summary](evidence/ambiguous/SUMMARY.md); the ambiguous run stops to ask |
+| Task decomposition | "Plan" in each summary; `planGate` in `StageRegistry` |
+| Codebase reasoning | "Design" in the [brownfield summary](evidence/brownfield/SUMMARY.md): files, blast radius, endpoints, data changes |
+| Orchestration, recovery, metrics | `engine/`; [fault-injection summary](evidence/fault-injection/SUMMARY.md) and its `audit.jsonl` |
+| Engineering output | [`url-shortener/`](url-shortener/): code, `openapi.yaml`, migrations, tests, README |
+| Validation and risk control | `Policy`, `Verifier`, [guardrails and risks](docs/ARCHITECTURE.md#guardrails) |
+| Controlled autonomy | Approvals of design, live-data plans and release; `approve`, `reject`, `answer`, `stop` |
+| Final engineering summary | `SUMMARY.md`, written for every run from recorded state |
+
+**Assumptions:** the orchestrator is the main deliverable and the shortener is its test subject; one team on one machine is
+enough for a prototype; a reviewer should be able to run everything without credentials.
+
+The approvals in `evidence/` were made by `--auto-approve` and are labelled as not human.
+
 ## Setup
 
 You need JDK 25 on `PATH` or in `JAVA_HOME`, and internet access for the first build. Works on macOS and Linux.
@@ -67,6 +85,8 @@ runs model-written code on your machine with your permissions, so use a containe
 ./gradlew test                       # engine, policy, stages, and the Claude client against a stub
 (cd url-shortener && ./gradlew test) # the service
 ```
+
+GitHub Actions runs both suites and all four runs in `evidence/` on every push. Each scenario job shows its summary.
 
 - **Engine tests** use small fake steps to cover parallelism, retries, fallback, repair limits, approvals, re-planning,
   safe stop, crash recovery and audit tampering.

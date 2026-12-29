@@ -104,14 +104,19 @@ public final class StageRegistry {
         List<String> paths = v.changedFiles().stream().map(s -> s.substring(2)).toList();
         String chain = AuditLog.verify(ctx.dir().resolve("audit.jsonl"));
         List<String> untested = v.changedFiles().stream().anyMatch(p -> p.contains("src/test/")) ? List.of() : List.of("no test changed");
-        boolean apiChanged = paths.stream().anyMatch(p -> p.contains("Controller"));
+        boolean apiChanged = paths.stream().anyMatch(StageRegistry::definesApi);
         return new Readiness(List.of(
                 new Check("tests pass", v.failures() == 0 && v.tests() > 0, v.tests() + " run, " + v.failures() + " failed, " + v.skipped() + " skipped"),
                 new Check("change is tested", untested.isEmpty(), untested.isEmpty() ? "test sources changed" : untested.getFirst()),
                 new Check("API contract is current", !apiChanged || paths.contains("openapi.yaml"),
-                        apiChanged ? "controllers changed; openapi.yaml " + (paths.contains("openapi.yaml") ? "updated" : "not updated") : "no API change"),
+                        apiChanged ? "API sources changed; openapi.yaml " + (paths.contains("openapi.yaml") ? "updated" : "not updated") : "no API change"),
                 new Check("runbook is current", paths.contains("README.md"), paths.contains("README.md") ? "README.md updated" : "README.md not updated"),
                 new Check("audit chain is intact", chain == null, chain == null ? "all hashes verified" : chain)));
+    }
+
+    /** Error handlers count too: they decide which status codes a client can receive. */
+    static boolean definesApi(String path) {
+        return path.startsWith("src/main/") && path.matches(".*(Controller|ExceptionHandler)\\.java");
     }
 
     // ------------------------------------------------------------------ gates

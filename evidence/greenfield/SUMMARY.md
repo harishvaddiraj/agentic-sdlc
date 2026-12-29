@@ -1,6 +1,6 @@
 # Engineering summary: greenfield
 
-- **Run:** `greenfield-20261229-203636-e68e`, status **COMPLETED**
+- **Run:** `greenfield-20261229-225641-6498`, status **COMPLETED**
 - **Agent mode:** replay of checked-in responses; builds, tests, gates and release ran for real
 - **Request:** Build a URL shortener service from scratch. It needs APIs to create short links and redirect visitors, click analytics, optional link expiry, and basic protection against abuse. Redirects must keep working when analytics does not.
 
@@ -46,6 +46,18 @@ A layered Spring Boot service. The link package owns creation and resolution, an
 | Open redirect to dangerous schemes | Allow only http and https with a host and no credentials | UrlValidatorTest |
 | Analytics outage breaks redirects | Catch and count failures | redirectSurvivesAnalyticsFailure |
 | Service started without a key | Startup validation | Setting is @NotBlank |
+
+**API**
+
+- POST /api/links
+- GET /api/links/{code}
+- GET /api/links/{code}/stats
+- GET /{code}
+
+**Schema and data**
+
+- links(code PK, target_url, created_at, expires_at, click_count)
+- click_events(id PK, code FK, clicked_at, referrer_host)
 
 ## Plan
 
@@ -99,7 +111,7 @@ Persistence comes first because both domain packages build on it. Tests follow t
 |---|---|---|
 | tests pass | pass | 22 run, 0 failed, 0 skipped |
 | change is tested | pass | test sources changed |
-| API contract is current | pass | controllers changed; openapi.yaml updated |
+| API contract is current | pass | API sources changed; openapi.yaml updated |
 | runbook is current | pass | README.md updated |
 | audit chain is intact | pass | all hashes verified |
 
@@ -115,12 +127,12 @@ Persistence comes first because both domain packages build on it. Tests follow t
 | 12 | APPROVED | design | auto-approver (demo, not a human) | {hash=049b972f94cf222461c03fba530171c80b5160eae255098234be2aa5b5b73b5f} |
 | 17 | GRAPH_PLANNED | plan | engine | {added=[task:T1, task:T2, task:T3, task:T4, task:T5, task:T6], changed=[verify], removed=[]} |
 | 37 | ROLLBACK | verify | verifier | {log=logs/verify-1.log, scope=workspace, to=baseline} |
-| 38 | NODE_FAILED | verify | engine | {attempt=1, error=7 test(s) failed: [com.example.shortener.api.ShortenerIntegrationTest, com.example.shortener.link.UrlValidatorTest], millis=32741, tokens=0} |
+| 38 | NODE_FAILED | verify | engine | {attempt=1, error=7 test(s) failed: [com.example.shortener.api.ShortenerIntegrationTest, com.example.shortener.link.UrlValidatorTest], millis=24766, tokens=0} |
 | 39 | REPAIR_SCHEDULED | verify | engine | {cycle=1, targets=[task:T2]} |
 | 43 | NODE_INVALIDATED | task:T4 | engine | {reason=upstream output changed} |
-| 55 | APPROVAL_REQUESTED | release | engine | {hash=4e92de4521ea4254a54a7260a87de263e811e290aa485209eb129d2907052d86, kind=before-execution} |
+| 55 | APPROVAL_REQUESTED | release | engine | {hash=5d541a3bb308c9d9dc27039ad8810fa17a7a1dfb434181401a9e038b050e7cb4, kind=before-execution} |
 | 56 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
-| 57 | APPROVED | release | auto-approver (demo, not a human) | {hash=4e92de4521ea4254a54a7260a87de263e811e290aa485209eb129d2907052d86} |
+| 57 | APPROVED | release | auto-approver (demo, not a human) | {hash=5d541a3bb308c9d9dc27039ad8810fa17a7a1dfb434181401a9e038b050e7cb4} |
 | 62 | RUN_COMPLETED | - | engine | {reason=null} |
 
 ## Metrics
@@ -137,8 +149,8 @@ Persistence comes first because both domain packages build on it. Tests follow t
 | policyBlocks | 0 |
 | approvals | 2 |
 | recoveries | 1 |
-| mttrSeconds | 12.186 |
-| endToEndSeconds | 54.575 |
-| activeSeconds | 54.376 |
+| mttrSeconds | 27.03 |
+| endToEndSeconds | 72.916 |
+| activeSeconds | 72.743 |
 
 Audit chain: intact, 63 events.

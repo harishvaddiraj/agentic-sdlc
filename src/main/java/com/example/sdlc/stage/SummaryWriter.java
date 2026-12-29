@@ -39,10 +39,13 @@ public final class SummaryWriter {
             d.decisions().forEach(x -> line(s, "| " + x.choice() + " | " + x.rationale() + " | " + x.rejectedAlternative() + " |"));
             line(s, "\n| Risk | Mitigation | Validation |\n|---|---|---|");
             d.risks().forEach(x -> line(s, "| " + x.risk() + " | " + x.mitigation() + " | " + x.validation() + " |"));
+            bullets(s, "API", d.api());
+            bullets(s, "Schema and data", d.schemaChanges());
             with(store, run, "impact", Impact.class, i -> {
                 if (!i.brownfield()) return;
                 line(s, "\n**Files to change:** " + String.join(", ", d.impactedPaths()));
                 line(s, "\n**Blast radius (computed from source):** " + String.join(", ", ImpactAnalyzer.blastRadius(i, d.impactedPaths())));
+                bullets(s, "Existing endpoints affected (computed from source)", ImpactAnalyzer.affectedEndpoints(i, d.impactedPaths()));
             });
         });
         with(store, run, "plan", Plan.class, p -> {
@@ -83,6 +86,12 @@ public final class SummaryWriter {
     private static <T> void with(RunStore store, RunState run, String node, Class<T> type, Consumer<T> body) {
         var n = run.nodes.get(node);
         if (n != null && n.version > 0) body.accept(store.readArtifact(run.id, node, n.version, type));
+    }
+
+    private static void bullets(StringBuilder s, String title, List<String> items) {
+        if (items == null || items.isEmpty()) return;
+        line(s, "\n**" + title + "**\n");
+        items.forEach(i -> line(s, "- " + i));
     }
 
     private static String shorten(String v) {

@@ -1,6 +1,6 @@
 # Engineering summary: ambiguous
 
-- **Run:** `ambiguous-20261229-203226-b880`, status **COMPLETED**
+- **Run:** `ambiguous-20261229-225641-0ee2`, status **COMPLETED**
 - **Agent mode:** replay of checked-in responses; builds, tests, gates and release ran for real
 - **Request:** Make our short links safer and faster.
 - **Human input:** Safer means refusing destinations on a domain blocklist we configure, including links that already exist. Faster means fewer database reads when redirecting; an in-memory cache is fine if other instances catch up within 30 seconds, but switching a link off must work immediately on the instance that handled it.
@@ -47,9 +47,21 @@ A DestinationPolicy decides whether a URL's host is allowed and LinkService asks
 | Overblocking similar names | Match whole labels | blocksTheDomainAndItsSubdomainsOnly |
 | Memory growth | Entry limit, and unknown codes are not cached | doesNotCacheUnknownCodesAndStaysBounded |
 
+**API**
+
+- 403 added to POST /api/links and GET /{code}
+
 **Files to change:** src/main/java/com/example/shortener/link/LinkService.java, src/main/java/com/example/shortener/api/ApiExceptionHandler.java
 
 **Blast radius (computed from source):** src/main/java/com/example/shortener/analytics/StatsService.java, src/main/java/com/example/shortener/api/LinkController.java, src/main/java/com/example/shortener/api/RedirectController.java
+
+**Existing endpoints affected (computed from source)**
+
+- POST /api/links -> LinkController
+- GET /api/links/{code} -> LinkController
+- DELETE /api/links/{code} -> LinkController
+- GET /api/links/{code}/stats -> LinkController
+- GET /{code:[A-Za-z0-9_-]{4,32}} -> RedirectController
 
 ## Plan
 
@@ -89,7 +101,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 |---|---|---|
 | tests pass | pass | 37 run, 0 failed, 0 skipped |
 | change is tested | pass | test sources changed |
-| API contract is current | pass | no API change |
+| API contract is current | pass | API sources changed; openapi.yaml updated |
 | runbook is current | pass | README.md updated |
 | audit chain is intact | pass | all hashes verified |
 
@@ -109,7 +121,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 | 22 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 23 | APPROVED | design | auto-approver (demo, not a human) | {hash=367bf47f7c89afc1e3ac900d0a53c029406bdb446a86105c1c4fdd4f1a4df80f} |
 | 28 | GRAPH_PLANNED | plan | engine | {added=[task:C1, task:C2, task:C3, task:C4, task:C5], changed=[verify], removed=[]} |
-| 52 | APPROVAL_REQUESTED | release | engine | {hash=4593f91df889eccd9037c214fc045fa8d133cdae50a5800d4cdb1b70d49bcddf, kind=before-execution} |
+| 52 | APPROVAL_REQUESTED | release | engine | {hash=bc09a481d2d8141a50748ff1f25ce1a6dca7683a9ad0a2b890a34e69429bff06, kind=before-execution} |
 | 53 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 54 | REQUIREMENT_AMENDED | - | auto-approver (demo, not a human) | {text=Operations also needs a metric that counts refused destinations.} |
 | 56 | NODE_INVALIDATED | requirements | engine | {reason=upstream output changed} |
@@ -122,15 +134,15 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 | 75 | GRAPH_REPLANNED | plan | engine | {added=[], changed=[task:C1, task:C4, task:C5], removed=[]} |
 | 76 | NODE_INVALIDATED | task:C1 | engine | {reason=upstream output changed} |
 | 77 | NODE_INVALIDATED | task:C5 | engine | {reason=upstream output changed} |
-| 84 | NODE_INVALIDATED | task:C3 | engine | {reason=upstream output changed} |
+| 83 | NODE_INVALIDATED | task:C3 | engine | {reason=upstream output changed} |
 | 88 | NODE_INVALIDATED | task:C4 | engine | {reason=upstream output changed} |
 | 92 | NODE_INVALIDATED | verify | engine | {reason=upstream output changed} |
 | 96 | NODE_INVALIDATED | review | engine | {reason=upstream output changed} |
 | 97 | NODE_INVALIDATED | readiness | engine | {reason=upstream output changed} |
 | 103 | NODE_INVALIDATED | release | engine | {reason=upstream output changed} |
-| 104 | APPROVAL_REQUESTED | release | engine | {hash=0d72cb0617b2e538df523b67156375541e1150ab8ed56ebc63cd79b4d3b19283, kind=before-execution} |
+| 104 | APPROVAL_REQUESTED | release | engine | {hash=989b1c59ad2ce9bc1649941ba019faa61c61b4b7ea9fc328287fc6de05de0135, kind=before-execution} |
 | 105 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
-| 106 | APPROVED | release | auto-approver (demo, not a human) | {hash=0d72cb0617b2e538df523b67156375541e1150ab8ed56ebc63cd79b4d3b19283} |
+| 106 | APPROVED | release | auto-approver (demo, not a human) | {hash=989b1c59ad2ce9bc1649941ba019faa61c61b4b7ea9fc328287fc6de05de0135} |
 | 111 | RUN_COMPLETED | - | engine | {reason=null} |
 
 ## Metrics
@@ -148,7 +160,7 @@ Only the blocklist, its tests and the documentation change for the metric. The c
 | approvals | 3 |
 | recoveries | 0 |
 | mttrSeconds | 0.0 |
-| endToEndSeconds | 73.14 |
-| activeSeconds | 72.834 |
+| endToEndSeconds | 98.592 |
+| activeSeconds | 98.322 |
 
 Audit chain: intact, 112 events.

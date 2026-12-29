@@ -63,6 +63,14 @@ public final class ImpactAnalyzer {
         return List.copyOf(seen);
     }
 
+    /** Existing endpoints whose controller is changed, or uses something that is. */
+    public static List<String> affectedEndpoints(Impact impact, Collection<String> paths) {
+        List<String> touched = new ArrayList<>(paths);
+        touched.addAll(blastRadius(impact, paths));
+        List<String> types = touched.stream().map(ImpactAnalyzer::typeName).toList();
+        return impact.endpoints().stream().filter(e -> types.contains(e.substring(e.lastIndexOf(' ') + 1))).toList();
+    }
+
     static String typeName(String path) {
         return path.substring(path.lastIndexOf('/') + 1).replace(".java", "");
     }

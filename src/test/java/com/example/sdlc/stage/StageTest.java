@@ -48,5 +48,16 @@ class StageTest {
         assertThat(impact.endpoints()).anyMatch(e -> e.startsWith("GET /api/links/{code}/stats"));
         assertThat(ImpactAnalyzer.blastRadius(impact, List.of(root + "link/LinkRepository.java")))
                 .contains(root + "link/LinkService.java", root + "api/RedirectController.java");
+        assertThat(ImpactAnalyzer.affectedEndpoints(impact, List.of(root + "link/LinkRepository.java")))
+                .anyMatch(e -> e.endsWith("RedirectController"));
+        assertThat(ImpactAnalyzer.affectedEndpoints(impact, List.of("README.md"))).isEmpty();
+    }
+
+    @Test
+    void errorHandlersCountAsApiChanges() {
+        assertThat(StageRegistry.definesApi("src/main/java/x/ApiExceptionHandler.java")).isTrue();
+        assertThat(StageRegistry.definesApi("src/main/java/x/LinkController.java")).isTrue();
+        assertThat(StageRegistry.definesApi("src/main/java/x/LinkService.java")).isFalse();
+        assertThat(StageRegistry.definesApi("src/test/java/x/LinkControllerTest.java")).isFalse();
     }
 }

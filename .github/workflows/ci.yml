@@ -3,13 +3,49 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  build:
+  unit:
+    name: tests (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {project: orchestrator, dir: ., tasks: test bootJar}
+          - {project: url-shortener, dir: url-shortener, tasks: test}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: corretto, java-version: '25'}
-      - run: ./gradlew test bootJar
-      - run: cd url-shortener && ./gradlew test
-      - run: ./sdlc run brownfield --auto-approve
+      - run: ./gradlew ${{ matrix.tasks }}
+        working-directory: ${{ matrix.dir }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report-${{ matrix.project }}
+          path: ${{ matrix.dir }}/build/reports/tests/
+
+  scenario:
+    name: scenario (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: greenfield, args: greenfield}
+          - {name: brownfield, args: brownfield}
+          - {name: ambiguous, args: ambiguous}
+          - {name: fault-injection, args: greenfield --inject release --inject review}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: corretto, java-version: '25'}
+      # A run that stops or waits exits 0, so check that it really finished.
+      - shell: bash
+        run: |
+          ./sdlc run ${{ matrix.args }} --auto-approve | tee run.log
+          grep -qx COMPLETED run.log
+      - name: Publish the engineering summary
+        if: always()
+        run: cat var/runs/*/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"

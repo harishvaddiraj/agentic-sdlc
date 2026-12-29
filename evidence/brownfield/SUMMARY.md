@@ -1,6 +1,6 @@
 # Engineering summary: brownfield
 
-- **Run:** `brownfield-20261229-203031-c461`, status **COMPLETED**
+- **Run:** `brownfield-20261229-225641-d386`, status **COMPLETED**
 - **Agent mode:** replay of checked-in responses; builds, tests, gates and release ran for real
 - **Request:** Totals in link statistics are lower than our access logs when a link gets busy. Fix that. Also let clients choose their own short code, and let them switch a link off without losing its history.
 
@@ -43,9 +43,26 @@ The undercount is a lost update: ClickRecorder reads click_count and writes back
 | Clicks recorded during the backfill are missed | Stop the old version before upgrading; documented in the README | Operator step |
 | The race returns | The absolute setter is removed, leaving only the increment | countsEverySimultaneousClick |
 
+**API**
+
+- POST /api/links gains optional alias
+- DELETE /api/links/{code} returns 204
+
+**Schema and data**
+
+- links.active BOOLEAN DEFAULT TRUE NOT NULL
+- Backfill links.click_count from click_events
+
 **Files to change:** src/main/java/com/example/shortener/analytics/ClickRecorder.java, src/main/java/com/example/shortener/link/LinkRepository.java, src/main/java/com/example/shortener/link/Link.java, src/main/java/com/example/shortener/link/LinkService.java, src/main/java/com/example/shortener/api/LinkController.java, src/main/java/com/example/shortener/api/ApiExceptionHandler.java
 
 **Blast radius (computed from source):** src/main/java/com/example/shortener/analytics/StatsService.java, src/main/java/com/example/shortener/api/RedirectController.java, src/main/java/com/example/shortener/link/LinkGoneException.java, src/test/java/com/example/shortener/api/ShortenerIntegrationTest.java
+
+**Existing endpoints affected (computed from source)**
+
+- POST /api/links -> LinkController
+- GET /api/links/{code} -> LinkController
+- GET /api/links/{code}/stats -> LinkController
+- GET /{code:[A-Za-z0-9_-]{4,32}} -> RedirectController
 
 ## Plan
 
@@ -88,7 +105,7 @@ The migration, domain change and documentation are independent and run in parall
 |---|---|---|
 | tests pass | pass | 32 run, 0 failed, 0 skipped |
 | change is tested | pass | test sources changed |
-| API contract is current | pass | controllers changed; openapi.yaml updated |
+| API contract is current | pass | API sources changed; openapi.yaml updated |
 | runbook is current | pass | README.md updated |
 | audit chain is intact | pass | all hashes verified |
 
@@ -107,11 +124,11 @@ The migration, domain change and documentation are independent and run in parall
 | 19 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
 | 20 | APPROVED | plan | auto-approver (demo, not a human) | {hash=19462b976ef71798a7f5c6f52179d65dfae139488c745668f2605839a553a7c4} |
 | 25 | GATE_FAILED | task:B1 | gate:policy | {violations=[CHG-04 applied migrations are immutable; add a new version instead of editing src/main/resources/db/migration/V1__links_and_clicks.sql]} |
-| 26 | NODE_FAILED | task:B1 | engine | {attempt=1, error=Gate 'policy' failed: CHG-04 applied migrations are immutable; add a new version instead of editing src/main/resources/db/migration/V1__links_and_clicks.sql, millis=24, tokens=0} |
-| 27 | NODE_RETRY | task:B1 | engine | {nextAttempt=2} |
-| 52 | APPROVAL_REQUESTED | release | engine | {hash=e897624554faf7fbfebc75cf6852e77aed12f6a1d71597e03ab88469e41b4cf4, kind=before-execution} |
+| 28 | NODE_FAILED | task:B1 | engine | {attempt=1, error=Gate 'policy' failed: CHG-04 applied migrations are immutable; add a new version instead of editing src/main/resources/db/migration/V1__links_and_clicks.sql, millis=16, tokens=0} |
+| 29 | NODE_RETRY | task:B1 | engine | {nextAttempt=2} |
+| 52 | APPROVAL_REQUESTED | release | engine | {hash=a9ccb1956c48aa7827fcad8251703fa49873f9f21aa3857ea8996b74ef0488ad, kind=before-execution} |
 | 53 | RUN_WAITING_FOR_APPROVAL | - | engine | {reason=null} |
-| 54 | APPROVED | release | auto-approver (demo, not a human) | {hash=e897624554faf7fbfebc75cf6852e77aed12f6a1d71597e03ab88469e41b4cf4} |
+| 54 | APPROVED | release | auto-approver (demo, not a human) | {hash=a9ccb1956c48aa7827fcad8251703fa49873f9f21aa3857ea8996b74ef0488ad} |
 | 59 | RUN_COMPLETED | - | engine | {reason=null} |
 
 ## Metrics
@@ -128,8 +145,8 @@ The migration, domain change and documentation are independent and run in parall
 | policyBlocks | 1 |
 | approvals | 3 |
 | recoveries | 1 |
-| mttrSeconds | 1.021 |
-| endToEndSeconds | 30.971 |
-| activeSeconds | 30.77 |
+| mttrSeconds | 1.026 |
+| endToEndSeconds | 80.364 |
+| activeSeconds | 80.087 |
 
 Audit chain: intact, 60 events.
