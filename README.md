@@ -75,9 +75,19 @@ export ANTHROPIC_API_KEY=...
 ./sdlc run brownfield --live --requirement "Add an endpoint that lists links created this week"
 ```
 
-Live mode has been tested against a local stub of the API, **not yet against the real service**. It costs money, and it
-runs model-written code on your machine with your permissions, so use a container or a disposable machine. Set
-`SDLC_MODEL` to change the model; the default is `claude-opus-5-6`, which requires 30-day data retention.
+A router picks the model for each step, and moves up a tier whenever an output is rejected:
+
+| Tier | Default model | Starts here |
+|---|---|---|
+| Strong | `claude-opus-5-6` | Requirements, design, plan, review, migrations |
+| Balanced | `claude-sonnet-5-6` | Code and tests |
+| Fast | `claude-haiku-5-5` | Documentation |
+
+Every choice and its reason is in the audit log. Change the tiers under `sdlc.models` in `application.yaml`, or set
+`SDLC_MODEL` to use one model throughout. `claude-opus-5-6` requires 30-day data retention.
+
+So far, live mode has only been tested against a local stub of the API, not the real service. It runs model-written code
+on your machine with your permissions, so use a container or a disposable machine.
 
 ## Testing
 
@@ -91,4 +101,4 @@ GitHub Actions runs both suites and all four runs in `evidence/` on every push. 
 - **Engine tests** use small fake steps to cover parallelism, retries, fallback, repair limits, approvals, re-planning,
   safe stop, crash recovery and audit tampering.
 - **Scenario runs** are the end-to-end tests. Each builds and tests the service, starts it, and calls it over HTTP.
-- **Not covered:** live model quality, load or latency, and databases other than H2.
+- **Not covered:** live model quality, whether the routing tiers are the best choice, load or latency, and databases other than H2.

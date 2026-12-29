@@ -18,14 +18,12 @@ import org.springframework.ai.converter.BeanOutputConverter;
  */
 public final class ClaudeAgentClient implements AgentClient {
     private final ChatClient chat;
-    private final String model;
     private final int maxTokens;
     private final Duration timeout;
     private final Path runs;
 
-    public ClaudeAgentClient(ChatModel chatModel, String model, int maxTokens, Duration timeout, Path runs) {
+    public ClaudeAgentClient(ChatModel chatModel, int maxTokens, Duration timeout, Path runs) {
         this.chat = ChatClient.create(chatModel);
-        this.model = model;
         this.maxTokens = maxTokens;
         this.timeout = timeout;
         this.runs = runs;
@@ -35,7 +33,7 @@ public final class ClaudeAgentClient implements AgentClient {
     public <T> Response<T> call(Request r, Class<T> type) throws Exception {
         var converter = new BeanOutputConverter<>(type);
         var options = AnthropicChatOptions.builder()
-                .model(model)
+                .model(r.model())
                 .maxTokens(maxTokens)
                 .thinkingAdaptive()
                 .effort(OutputConfig.Effort.MEDIUM)

@@ -37,7 +37,7 @@ cannot remove `verify`, `review`, `readiness`, `release` or their gates.
 |---|---|
 | `engine` | Generic workflow engine. Knows nothing about software delivery or AI |
 | `stage` | The SDLC on that engine: steps, gates, policy, verification, release |
-| `agent` | One interface to a model, with live (Spring AI) and replay versions |
+| `agent` | One interface to a model, with live (Spring AI) and replay versions, and the model router |
 | `model` | Typed records passed between steps, which also define the model's JSON schema |
 | `cli` | Commands and settings |
 
@@ -76,6 +76,7 @@ be recomputed. MTTR is the average time from a step's first failure to its next 
 | Custom engine | Content-hash re-planning and hash-bound approvals are the core of the problem, and it is small enough to explain fully | No distributed execution. At scale I would look at Temporal and keep the stage layer |
 | Files, not a database | Reviewers can read every artifact and decision | One machine; a file lock allows one process per run |
 | Impact analysis by code, not a model | Repeatable, and it catches designs that name files that do not exist | Matches type names, so it over-reports and misses reflection |
+| Route models by rule, not by asking a model | Free, repeatable and explainable; gates and tests catch a weak first choice, and a retry uses a stronger model | Starting tiers are judgement, not yet tuned on live runs |
 | Replay by default | Anyone can run it with no key and get the same result | Shows orchestration, not model quality |
 | Unchanged tasks are kept after a design change | Avoids paying for the same work twice | Relies on the plan reflecting the design change; tests and review are the safety net |
 
@@ -88,5 +89,7 @@ be recomputed. MTTR is the average time from a step's first failure to its next 
   write-once storage or signed checkpoints.
 - **Release means a local directory** and a smoke test, not a real deployment. Database rollback is not automated.
 - **Safe stop waits** for running steps, including a model call or build.
+- **One model provider.** Spring AI supports others, but the client uses Claude-specific options for effort and JSON
+  schemas. Another provider needs its own `AgentClient`; the router and engine would not change.
 - **Failure attribution is a heuristic.** It uses test and file names. If nothing matches, all code and test tasks are redone.
 - **The whole codebase goes into each prompt**, up to a fixed size, after which the run fails. Larger systems need retrieval.

@@ -7,7 +7,12 @@ spring:
       # A placeholder lets replay mode start without credentials; the live command checks for a real key.
       api-key: ${ANTHROPIC_API_KEY:not-configured}
 sdlc:
-  model: ${SDLC_MODEL:claude-opus-5-6}
+  # Set to use one model for every step. When empty, ModelRouter picks a tier per step.
+  model: ${SDLC_MODEL:}
+  models:
+    fast: claude-haiku-5-5
+    balanced: claude-sonnet-5-6
+    strong: claude-opus-5-6
 logging:
   level:
     root: warn

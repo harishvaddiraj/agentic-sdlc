@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.sdlc.agent.AgentClient;
 import com.example.sdlc.agent.ClaudeAgentClient;
+import com.example.sdlc.agent.ModelRouter;
 import com.example.sdlc.cli.SdlcApplication;
 import com.example.sdlc.engine.Json;
 import com.example.sdlc.model.Artifacts.ChangeSet;
@@ -72,8 +73,8 @@ class ClaudeAgentClientTest {
     }
 
     private AgentClient.Response<ChangeSet> call() throws Exception {
-        var client = new ClaudeAgentClient(context.getBean(ChatModel.class), "claude-opus-5-6", 64000, Duration.ofSeconds(20), runs);
-        return client.call(new AgentClient.Request("s", "run", "task:T1", 1, "system {x}", "user <y> {z}"), ChangeSet.class);
+        var client = new ClaudeAgentClient(context.getBean(ChatModel.class), 64000, Duration.ofSeconds(20), runs);
+        return client.call(new AgentClient.Request("s", "run", "task:T1", 1, "claude-sonnet-5-6", "system {x}", "user <y> {z}"), ChangeSet.class);
     }
 
     @Test
@@ -84,7 +85,7 @@ class ClaudeAgentClientTest {
         assertThat(runs.resolve("run/recording/task_T1/1.json")).exists();
 
         JsonNode sent = Json.MAPPER.readTree(requestBody);
-        assertThat(sent.get("model").asString()).isEqualTo("claude-opus-5-6");
+        assertThat(sent.get("model").asString()).isEqualTo("claude-sonnet-5-6");
         assertThat(sent.get("stream").asBoolean()).isTrue();
         assertThat(sent.get("thinking").get("type").asString()).isEqualTo("adaptive");
         assertThat(sent.get("output_config").get("effort").asString()).isEqualTo("medium");
@@ -92,6 +93,12 @@ class ClaudeAgentClientTest {
         assertThat(sent.has("temperature") || sent.has("top_p") || sent.has("top_k") || sent.has("tool_choice")).isFalse();
         assertThat(requestBody).contains("system {x}").contains("user <y> {z}");
         java.nio.file.Files.writeString(Path.of("build/last-request.json"), sent.toPrettyString());
+    }
+
+    @Test
+    void everyTierHasAConfiguredModel() {
+        assertThat(context.getBean(SdlcApplication.Settings.class).models())
+                .isEqualTo(new ModelRouter.Models("claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"));
     }
 
     @Test

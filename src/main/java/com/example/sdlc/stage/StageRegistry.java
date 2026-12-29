@@ -1,6 +1,7 @@
 package com.example.sdlc.stage;
 
 import com.example.sdlc.agent.AgentClient;
+import com.example.sdlc.agent.ModelRouter;
 import com.example.sdlc.engine.AuditLog;
 import com.example.sdlc.engine.Graph;
 import com.example.sdlc.engine.NodeContext;
@@ -17,16 +18,20 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** Defines the SDLC on top of the generic engine: which steps exist, what runs them and what gates them. */
 public final class StageRegistry {
     private static final int MAX_TASKS = 12;
     private final AgentClient agents;
+    private final Optional<ModelRouter> router;
     private final Path releases;
 
-    public StageRegistry(AgentClient agents, Path releases) {
+    /** @param router empty in replay mode, where no model is chosen and claiming one would be misleading */
+    public StageRegistry(AgentClient agents, Optional<ModelRouter> router, Path releases) {
         this.agents = agents;
+        this.router = router;
         this.releases = releases;
     }
 
@@ -76,7 +81,13 @@ public final class StageRegistry {
 
     private <T> T ask(NodeContext ctx, String role, Class<T> type) throws Exception {
         boolean afterVerify = ctx.versions().containsKey("verify");
-        var response = agents.call(new AgentClient.Request(ctx.scenario(), ctx.runId(), ctx.spec().id(), ctx.invocation(),
+        String model = null;
+        if (router.isPresent()) {
+            var route = router.get().route(ctx.spec().task() == null ? null : ctx.spec().task().kind(), ctx.feedback().size());
+            model = route.model();
+            ctx.audit().record("MODEL_SELECTED", ctx.spec().id(), "router", Map.of("model", model, "reason", route.reason()));
+        }
+        var response = agents.call(new AgentClient.Request(ctx.scenario(), ctx.runId(), ctx.spec().id(), ctx.invocation(), model,
                 Prompts.system(role), Prompts.user(ctx, afterVerify ? ctx.workspace() : ctx.baseline())), type);
         ctx.tokens().addAndGet(response.tokens());
         return response.value();

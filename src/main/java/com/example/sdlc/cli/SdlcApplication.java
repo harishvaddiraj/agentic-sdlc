@@ -2,6 +2,7 @@ package com.example.sdlc.cli;
 
 import com.example.sdlc.agent.AgentClient;
 import com.example.sdlc.agent.ClaudeAgentClient;
+import com.example.sdlc.agent.ModelRouter;
 import com.example.sdlc.agent.ReplayAgentClient;
 import com.example.sdlc.engine.RunStore;
 import com.example.sdlc.engine.WorkflowEngine;
@@ -9,6 +10,7 @@ import com.example.sdlc.engine.WorkflowEngine.Limits;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Optional;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.CommandLineRunner;
@@ -29,7 +31,7 @@ public class SdlcApplication {
                            @DefaultValue("scenarios") Path scenarios, @DefaultValue("4") int maxParallel,
                            @DefaultValue("3") int maxRepairCycles, @DefaultValue("2000000") long maxTokens,
                            @DefaultValue("45m") Duration maxWallClock, @DefaultValue("1s") Duration backoff,
-                           @DefaultValue("claude-opus-5-6") String model, @DefaultValue("64000") int maxOutputTokens,
+                           @DefaultValue("") String model, ModelRouter.Models models, @DefaultValue("64000") int maxOutputTokens,
                            @DefaultValue("10m") Duration modelTimeout) {}
 
     /** Builds an engine for the mode a run was started in, so resuming can never silently switch modes. */
@@ -44,10 +46,12 @@ public class SdlcApplication {
             if (mode.equals("live") && (System.getenv("ANTHROPIC_API_KEY") == null || System.getenv("ANTHROPIC_API_KEY").isBlank())) {
                 throw new IllegalStateException("--live needs ANTHROPIC_API_KEY to be set");
             }
-            AgentClient agents = mode.equals("live")
-                    ? new ClaudeAgentClient(chatModel.getObject(), s.model(), s.maxOutputTokens(), s.modelTimeout(), store.root())
+            boolean live = mode.equals("live");
+            AgentClient agents = live
+                    ? new ClaudeAgentClient(chatModel.getObject(), s.maxOutputTokens(), s.modelTimeout(), store.root())
                     : new ReplayAgentClient(s.scenarios());
-            return new WorkflowEngine(store, new com.example.sdlc.stage.StageRegistry(agents, s.releases()).registry(),
+            Optional<ModelRouter> router = live ? Optional.of(new ModelRouter(s.models(), s.model())) : Optional.empty();
+            return new WorkflowEngine(store, new com.example.sdlc.stage.StageRegistry(agents, router, s.releases()).registry(),
                     new Limits(s.maxParallel(), s.maxRepairCycles(), s.maxTokens(), s.maxWallClock(), s.backoff()));
         };
     }
