@@ -10,7 +10,12 @@ trap 'status=$?; [ $status -eq 0 ] || docker compose logs --tail 60; docker comp
 check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; exit 1; fi; }
 status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
-docker compose --profile tools build
+# Only the build is retried, because library servers sometimes refuse a busy CI network. The checks never are.
+for attempt in 1 2 3; do
+  if docker compose --profile tools build; then break; fi
+  [ $attempt -lt 3 ] || exit 1
+  sleep 30
+done
 
 echo "== service with PostgreSQL"
 docker compose up --detach --wait --wait-timeout 120

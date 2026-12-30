@@ -3,7 +3,19 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  # Fills the shared cache once. Without it, every job downloads the same libraries at the same moment, and Maven
+  # Central starts refusing them.
+  libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: {distribution: corretto, java-version: '25', cache: gradle}
+      - run: ./gradlew testClasses bootJar && (cd url-shortener && ./gradlew test bootJar)
+
   unit:
+    needs: libraries
     name: tests (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -16,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: {distribution: corretto, java-version: '25'}
+        with: {distribution: corretto, java-version: '25', cache: gradle}
       - run: ./gradlew ${{ matrix.tasks }}
         working-directory: ${{ matrix.dir }}
       - uses: actions/upload-artifact@v7
@@ -26,6 +38,7 @@ jobs:
           path: ${{ matrix.dir }}/build/reports/tests/
 
   postgresql:
+    needs: libraries
     name: tests and load (PostgreSQL)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -43,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: {distribution: corretto, java-version: '25'}
+        with: {distribution: corretto, java-version: '25', cache: gradle}
       - run: ./gradlew test bootJar
         working-directory: url-shortener
       - shell: bash
@@ -57,6 +70,7 @@ jobs:
       - run: docker/test.sh
 
   scenario:
+    needs: libraries
     name: scenario (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -71,7 +85,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: {distribution: corretto, java-version: '25'}
+        with: {distribution: corretto, java-version: '25', cache: gradle}
       # A run that stops or waits exits 0, so check that it really finished.
       - shell: bash
         run: |
